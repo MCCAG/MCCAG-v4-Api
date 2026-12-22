@@ -1,0 +1,96 @@
+import { readFile } from 'node:fs/promises'
+import { loadImage } from '@napi-rs/canvas'
+import { readSkin } from './renderer/skin.js'
+import { ApiError, check } from './parameters.js'
+
+export const maxSkin = 2 * 1024 * 1024
+const sample = await readFile(new URL('./renderer/Default.png', import.meta.url))
+const signature = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
+const hosts = (value) =>
+  new Set(
+    value
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean),
+  )
+const csl = hosts(process.env.MCCAG_SKIN_SITES ?? 'littleskin.cn')
+const urls = hosts(process.env.MCCAG_IMAGE_HOSTS ?? 'textures.minecraft.net,minotar.net')
+
+export async function bounded(stream, max) {
+  const chunks = []
+  let n = 0
+  for await (const chunk of stream) {
+    n += chunk.length
+    if (n > max) throw new ApiError('Payload too large', 413)
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+async function download(url, max = maxSkin) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' })
+    if (!res.ok) {
+      await res.body?.cancel()
+      throw new ApiError('Skin source unavailable', res.status === 404 ? 404 : 502)
+    }
+    return await bounded(res.body, max)
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError('Skin source unavailable', 502)
+  }
+}
+
+async function bytes({ method, identity }, input) {
+  switch (method) {
+    case 'default':
+      return sample
+    case 'upload':
+      if (typeof input.skin?.arrayBuffer === 'function') {
+        check(input.skin.size <= maxSkin, 'skin size')
+        return Buffer.from(await input.skin.arrayBuffer())
+      }
+      check(typeof input.skin === 'string', 'skin')
+      return Buffer.from(input.skin.replace(/^data:image\/png;base64,/i, ''), 'base64')
+    case 'mojang':
+      return download('https://minotar.net/skin/' + encodeURIComponent(identity.name.replaceAll('-', '')))
+    case 'website': {
+      const { host, name } = identity
+      check(csl.has(host), 'skin site')
+      const base = 'https://' + host
+      const profile = await download(base + '/csl/' + encodeURIComponent(name) + '.json', 128 * 1024)
+      let token
+      try {
+        token = Object.values(JSON.parse(profile.toString()).skins)[0]
+      } catch {}
+      check(typeof token === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(token), 'skin profile')
+      return download(base + '/textures/' + token)
+    }
+    case 'url': {
+      let url
+      try {
+        url = new URL(input.skinUrl)
+      } catch {
+        throw new ApiError('Invalid skinUrl')
+      }
+      check(
+        url.protocol === 'https:' && !url.port && !url.username && !url.password && urls.has(url.hostname),
+        'skinUrl',
+      )
+      return download(url)
+    }
+  }
+}
+
+export async function skinFor(params, input) {
+  const data = await bytes(params, input)
+  check(data.length >= 33 && data.length <= maxSkin && data.subarray(0, 16).equals(signature), 'PNG')
+  const w = data.readUInt32BE(16),
+    h = data.readUInt32BE(20)
+  check(w >= 64 && w <= 1024 && w % 64 === 0 && (w === h || w === 2 * h), 'skin dimensions')
+  try {
+    return readSkin(await loadImage(data))
+  } catch {
+    throw new ApiError('Invalid skin')
+  }
+}

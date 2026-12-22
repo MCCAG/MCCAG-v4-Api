@@ -1,0 +1,17 @@
+{
+  "name": "mccag-v4-api",
+  "version": "4.0.0",
+  "description": "MCCAG V4 Minecraft skin renderer with six models and MC1 share codes",
+  "type": "module",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "repository": "github:MCCAG/MCCAG-v4-Api",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
