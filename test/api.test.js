@@ -18,7 +18,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.1.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.2.0' })
   const { models } = await (await get('/api/models')).json()
   assert.equal(models.length, 6)
   for (const model of models) {
@@ -27,6 +27,11 @@ test('render endpoints and share codes', async (t) => {
     const code = res.headers.get('x-mccag-code')
     const decoded = readCode(code)
     assert.equal(decoded.model, model)
+    if (model === 'minimal') {
+      assert.equal(decoded.options.layer, 'raised')
+      assert.equal(decoded.options.coatLayer, 'raised')
+    }
+    if (model === 'side') assert.equal(decoded.options.originalModel, false)
     if (model === 'rig') assert.equal(decoded.options.voxelLayer, true)
     if (model === 'chibi') assert.equal(decoded.options.pixelated, true)
     const png = Buffer.from(await res.arrayBuffer())
@@ -53,6 +58,12 @@ test('render endpoints and share codes', async (t) => {
   const { options } = readCode(side.headers.get('x-mccag-code'))
   assert.equal(options.layer, 'flat')
   assert.equal(options.coat, false)
+  const original = await post({ model: 'side', size: 64, originalModel: true, mirror: true })
+  assert.equal(readCode(original.headers.get('x-mccag-code')).options.originalModel, true)
+  const totem = await post({ model: 'minimal', size: 64, layer: 'flat', coatLayer: 'off' })
+  const layers = readCode(totem.headers.get('x-mccag-code')).options
+  assert.equal(layers.layer, 'flat')
+  assert.equal(layers.coatLayer, 'off')
   const form = new FormData()
   form.append(
     'skin',
@@ -80,4 +91,22 @@ test('missing Mojang player cannot silently become a mirror placeholder', async 
   const upstream = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }))
   await assert.rejects(skinFor({ method: 'mojang', identity: { name: 'Not_A_Player' } }, {}), { status: 404 })
   assert.equal(upstream.mock.calls.length, 1)
+})
+
+test('missing texture and unavailable service have different errors', async (t) => {
+  const player = { method: 'mojang', identity: { name: 'a'.repeat(32) } }
+  const value = Buffer.from(
+    JSON.stringify({
+      textures: { SKIN: { url: 'https://textures.minecraft.net/texture/' + 'b'.repeat(64) } },
+    }),
+  ).toString('base64')
+  let status = 404
+  t.mock.method(globalThis, 'fetch', async (url) =>
+    url.startsWith('https://sessionserver.')
+      ? Response.json({ id: player.identity.name, properties: [{ name: 'textures', value }] })
+      : new Response(null, { status }),
+  )
+  await assert.rejects(skinFor(player, {}), { status: 404 })
+  status = 503
+  await assert.rejects(skinFor(player, {}), { status: 502 })
 })

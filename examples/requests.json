@@ -1,0 +1,135 @@
+{
+  "minimal": {
+    "model": "minimal",
+    "method": "default",
+    "size": 512,
+    "format": "PNG",
+    "options": {
+      "type": "full",
+      "turnHead": 12,
+      "turnLA": -30,
+      "turnRA": 18,
+      "turnLL": -10,
+      "turnRL": 10,
+      "layer": "raised",
+      "coatLayer": "flat",
+      "shadow": 20,
+      "bgStyle": "solid",
+      "colors": [
+        "#ffcecd"
+      ]
+    }
+  },
+  "vintage": {
+    "model": "vintage",
+    "method": "default",
+    "size": 512,
+    "format": "PNG",
+    "options": {
+      "type": "head",
+      "border": 3,
+      "color": "#233152",
+      "turnHead": -8,
+      "bgStyle": "radial",
+      "count": 18,
+      "angle": 20,
+      "vignette": 15,
+      "colors": [
+        "#9fd9e8",
+        "#fffaf0"
+      ]
+    }
+  },
+  "side": {
+    "model": "side",
+    "method": "default",
+    "size": 512,
+    "format": "PNG",
+    "options": {
+      "type": "half",
+      "originalModel": false,
+      "layer": "flat",
+      "coat": true,
+      "texture": true,
+      "shadow": 10,
+      "mirror": true,
+      "bgStyle": "gradient",
+      "colors": [
+        "#c4c1ff",
+        "#ffcee9"
+      ],
+      "angle": 110
+    }
+  },
+  "sprite": {
+    "model": "sprite",
+    "method": "default",
+    "size": 512,
+    "format": "PNG",
+    "options": {
+      "pose": "sit",
+      "facing": "left",
+      "arms": "auto",
+      "texture": true,
+      "shadow": 80,
+      "border": 1,
+      "ink": "#332944",
+      "shape": "circle",
+      "bgStyle": "pattern",
+      "pattern": "sakura"
+    }
+  },
+  "chibi": {
+    "model": "chibi",
+    "method": "default",
+    "size": 256,
+    "format": "GIF",
+    "options": {
+      "animate": true,
+      "motion": "wave",
+      "speed": 1.25,
+      "pixelated": false,
+      "caption": "Hi!",
+      "captionTop": true,
+      "floor": true,
+      "bgStyle": "pattern",
+      "pattern": "grass"
+    }
+  },
+  "rig": {
+    "model": "rig",
+    "method": "default",
+    "size": 512,
+    "format": "PNG",
+    "options": {
+      "view": 5,
+      "head": [
+        -10,
+        -15,
+        5
+      ],
+      "la": [
+        -25,
+        0,
+        -10,
+        35
+      ],
+      "laItem": 742,
+      "laGrip": true,
+      "laItemScale": 90,
+      "voxelLayer": true,
+      "lightColor": "#ffedcf",
+      "ambient": 67,
+      "light": 55,
+      "sun": -28,
+      "elevation": 40,
+      "shadows": true,
+      "shape": "circle",
+      "bgStyle": "gradient",
+      "colors": [
+        "#b5edff",
+        "#f5d8ff"
+      ]
+    }
+  }
+}

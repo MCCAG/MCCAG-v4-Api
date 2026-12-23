@@ -59,7 +59,7 @@ export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
     try {
       const { pathname, searchParams } = new URL(req.url, 'http://localhost')
       if (req.method === 'GET' && pathname === '/health')
-        return json(res, 200, { ok: true, version: '4.1.0' })
+        return json(res, 200, { ok: true, version: '4.2.0' })
       if (token && req.headers.authorization !== 'Bearer ' + token) throw new ApiError('Unauthorized', 401)
       if (req.method === 'GET' && pathname === '/api/models') return json(res, 200, catalog)
       const match = /^\/api\/generate(?:\/([^/]+)(?:\/([^/]+)\/([^/]+))?)?\/?$/.exec(pathname)

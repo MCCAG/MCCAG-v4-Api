@@ -32,9 +32,12 @@ async function download(url, max = maxSkin) {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' })
     if (!res.ok || res.status === 204) {
       await res.body?.cancel()
-      throw new ApiError('Skin source unavailable', res.status === 404 || res.status === 204 ? 404 : 502)
+      if ([204, 404, 410].includes(res.status)) throw new ApiError('Skin not found', 404)
+      throw new ApiError('Skin source unavailable', 502)
     }
-    return await bounded(res.body, max)
+    const data = await bounded(res.body, max)
+    if (!data.length) throw new ApiError('Skin not found', 404)
+    return data
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('Skin source unavailable', 502)
@@ -85,9 +88,14 @@ async function bytes({ method, identity }, input) {
       const profile = await download(base + '/csl/' + encodeURIComponent(name) + '.json', 128 * 1024)
       let token
       try {
-        token = Object.values(JSON.parse(profile.toString()).skins)[0]
-      } catch {}
-      check(typeof token === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(token), 'skin profile')
+        const skins = JSON.parse(profile.toString())?.skins || {}
+        token = Object.values(skins).find(
+          (id) => typeof id === 'string' && /^[a-zA-Z0-9_.-]{1,160}$/.test(id),
+        )
+      } catch {
+        throw new ApiError('Invalid skin source response', 502)
+      }
+      if (!token) throw new ApiError('Skin not found', 404)
       return download(base + '/textures/' + token)
     }
     case 'url': {

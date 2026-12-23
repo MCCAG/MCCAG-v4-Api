@@ -7,12 +7,12 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.1](https://img.shields.io/badge/MCCAG-V4.1-7076ce)](https://mccag.cn/)
+[![MCCAG V4.2](https://img.shields.io/badge/MCCAG-V4.2-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
 
-**[🚀 快速开始](#quick-start)**　·　[接口文档](#endpoints)　·　[示例代码](#recipes)　·　[部署与配置](#deploy)　·　[从 V3 迁移](#migration)
+**[🚀 快速开始](#quick-start)**　·　[接口文档](#endpoints)　·　[参数全表](docs/parameters.md)　·　[示例代码](#recipes)　·　[部署与配置](#deploy)　·　[从 V3 迁移](#migration)
 
 </div>
 
@@ -32,6 +32,15 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 这三张图均由本仓库的渲染器生成。把任一短码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以直接用下面的命令复现第二张图。
 
 <a name="quick-start"></a>
+
+### V4.2 变化
+
+| 模型 | 参数 | 效果 |
+| --- | --- | --- |
+| `minimal` | `layer`、`coatLayer` | 分别控制头部和衣服，取值均为 `raised`（默认）、`flat`、`off`。仅头像及 64×32 旧皮肤没有独立的衣服外层。 |
+| `side` | `originalModel` | 默认 `false`，修正手臂和躯干的接缝。设为 `true` 使用原版裁切，忽略 `layer` 和 `coat`，保留镜像、构图和阴影。 |
+
+以上选项均可存入 MC1 分享码。旧版分享码仍可读取。皮肤来源返回空内容、404 或 410 时，接口返回 404。连接失败或上游服务异常时返回 502。
 
 ### V4.1 变化
 
@@ -69,7 +78,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.1.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.2.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 > [!NOTE]
 > 文中的 `127.0.0.1:3000` 指你自己启动的服务。使用其他运营者提供的实例时，请先确认其地址、版本、令牌与使用限制。官网编辑器的域名不能直接当作 API 地址。
@@ -132,6 +141,8 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 ### 渲染参数
 
+**[查看完整参数表](docs/parameters.md)**　按模型查询默认值、有效范围、39 种动作、18 种静态姿势、3D 关节和灯光设置。可直接复制 [六套完整请求](examples/requests.json) 中任意一个模型对应的对象。
+
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `model` 或 `modelType` | string | 默认 `minimal`，见下方六种模型 |
@@ -148,9 +159,9 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 | 模型 | 常用设置 | 示例 |
 | --- | --- | --- |
-| `minimal` 不死图腾 | 全身、半身、头像，头与四肢平面旋转 | `{"type":"full","turnHead":12,"turnLA":-30}` |
+| `minimal` 不死图腾 | 全身、半身、头像，头与四肢平面旋转 | `{"type":"full","turnHead":12,"layer":"raised","coatLayer":"flat"}` |
 | `vintage` 复古风 | 头像或全身、边框、头与手臂旋转 | `{"type":"head","border":3,"color":"#263650"}` |
-| `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"texture":true,"shadow":10}` |
+| `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"originalModel":false,"texture":true,"shadow":10}` |
 | `sprite` Q版 侧身 | 6 种姿势、朝向、描边和皮肤外层 | `{"pose":"reach","facing":"right","layer":"raised"}` |
 | `chibi` Q版 GIF | 39 种动画、18 种静态姿势，可选上下文字 | `{"motion":"wave","pixelated":false,"caption":"Hi","captionTop":true}` |
 | `rig` 3D 自定义 | 6 个预设、关节、灯光、物品与立体外层 | `{"view":5,"voxelLayer":true,"laItem":742}` |
@@ -166,7 +177,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `pattern` | `grass`、`sakura`、`bluesky`、`nightsky`、`desert`、`mountains`、`snowy`、`village`、`nether`、`end`、`jungle`、`cabin` |
 | `bgScale` | 背景缩放 25–200，圆形和纯色最大 100，放射样式固定 100 |
 | `angle`、`count`、`vignette` | 角度 0–360，放射条数 6–26，暗角 0–100 |
-| `arms`、`layer` | 手臂 `auto`、`wide`、`slim`，外层 `raised`、`flat`、`off`，适用于两款 Q版与 3D |
+| `arms`、`layer` | 手臂 `auto`、`wide`、`slim`，外层 `raised`、`flat`、`off`，手臂适用于两款 Q 版、3D 与新版 2D 侧身。头部外层也适用于不死图腾 |
 | `motion`、`still` | 动画名取自 `moves`，静态姿势名取自 `stills`。静态姿势需搭配 `animate: false` |
 | `speed`、`caption` | 速度 0.5–2，步长 0.25。文字长度最多 24 个 UTF-16 代码单元 |
 | `view` | 0–2 为头像，3–4 为站姿，5 为坐姿。切换视角会重置关节，随后可继续传入自定义关节值 |
@@ -180,6 +191,23 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 <a name="recipes"></a>
 
 ## 🧪 使用示例
+
+启动本地服务后，在仓库根目录打开第二个终端。下面三条命令任选一条运行。
+
+```bash
+node examples/render.mjs
+node examples/render.mjs rig
+node examples/render.mjs side ./renderer/Default.png
+```
+
+第一条依次生成六款头像，第二条只生成坐姿 3D 头像，第三条指定皮肤文件。结果保存在当前目录的 `mccag-output/`，同名结果会被覆盖。终端会显示文件名和分享码。[示例客户端](examples/render.mjs) 可通过 `MCCAG_API_URL` 指定服务根地址，通过 `MCCAG_API_TOKEN` 读取访问令牌。
+
+| 想做什么 | 参考 |
+| --- | --- |
+| 改成自己的皮肤或替换分享码里的玩家 | [皮肤与参数优先级](docs/parameters.md#input) |
+| 选择动作、切换像素化、加文字 | [Q 版 GIF](docs/parameters.md#chibi) |
+| 改关节、换物品、调光或导入网页姿势 | [3D 自定义](docs/parameters.md#rig) |
+| 批量生成、使用 Python 或排查失败 | [更多示例](docs/parameters.md#examples) |
 
 <details open>
 <summary><b>01　上传皮肤并生成透明头像</b></summary>
