@@ -1,88 +1,334 @@
-# MCCAG V4.0 渲染 API
+<div align="center">
 
-用 [MCCAG 网页编辑器](https://github.com/MCCAG/MCCAG-v4) 的六种模型生成 Minecraft 头像。可以直接传入网页中的 MC1 分享码，或使用玩家名、皮肤站和 PNG 文件。服务端使用 Node.js 和 @napi-rs/canvas，独立运行。使用网页编辑器无需部署本服务。
+<img src="docs/banner.png" width="100%" alt="MCCAG HTTP API · 星夜下的像素山谷">
 
-## 启动
+# MCCAG HTTP API
 
-安装 Node.js 22 或更新版本，在仓库目录内执行以下命令。
+_Minecraft Cute Avatar Generator API_<br>
+把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-```sh
+[![MCCAG V4.0](https://img.shields.io/badge/MCCAG-V4.0-7076ce)](https://mccag.cn/)
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
+[![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
+[![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
+
+**[🚀 快速开始](#quick-start)**　·　[接口文档](#endpoints)　·　[示例代码](#recipes)　·　[部署与配置](#deploy)　·　[从 V3 迁移](#migration)
+
+</div>
+
+## ✨ 特性
+
+MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) 运行[第四代网页编辑器](https://github.com/MCCAG/MCCAG-v4)的绘图代码。传入一张皮肤、一组参数或一个分享码，响应体就是图片。单独使用这个服务无需部署网站。
+
+<div align="center">
+
+| 不死图腾 · PNG | 樱花挥手 · GIF | 立体坐姿 · PNG |
+| :---: | :---: | :---: |
+| <img src="docs/minimal.png" width="172" alt="示例皮肤的不死图腾头像"> | <img src="docs/chibi.gif" width="172" alt="樱花背景下挥手的动图"> | <img src="docs/rig.png" width="172" alt="开启立体外层的坐姿"> |
+| `MC118wsw` | `MC1QmRy6ZTk6o` | `MC1WrC51M` |
+
+</div>
+
+这三张图均由本仓库的渲染器生成。把任一短码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以直接用下面的命令复现第二张图。
+
+<a name="quick-start"></a>
+
+## 🚀 快速开始
+
+### 1 · 启动一个本地实例
+
+准备 **Node.js 22 或更新版本** 和 npm。下面的命令在仓库根目录运行，示例使用 Bash。
+
+```bash
+git clone https://github.com/MCCAG/MCCAG-v4-Api.git
+cd MCCAG-v4-Api
 npm ci --ignore-scripts
 npm test
 npm start
 ```
 
-默认监听本机 3000 端口。中文动图文字需要系统安装中文字体。也可以使用带有 Noto CJK 字体的容器。
+### 2 · 生成第一张动图
 
-```sh
-docker build -t mccag-v4-api .
-docker run --rm -p 127.0.0.1:3000:3000 mccag-v4-api
+另开一个终端。以下示例使用内置皮肤，无需玩家账号或外部皮肤服务。
+
+```bash
+curl -fsS http://127.0.0.1:3000/health
+curl -fsS http://127.0.0.1:3000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"MC1QmRy6ZTk6o"}' \
+  -o wave.gif
 ```
 
-## 生成头像
+健康检查应返回 `{"ok":true,"version":"4.0.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
-以下示例可在已启动的本机服务上运行。第一个示例使用内置皮肤，第二个使用网页分享码，第三个上传自有皮肤。
+> [!NOTE]
+> 文中的 `127.0.0.1:3000` 指你自己启动的服务。使用其他运营者提供的实例时，请先确认其地址、版本、令牌与使用限制。官网编辑器的域名不能直接当作 API 地址。
 
-```sh
-curl -f 'http://127.0.0.1:3000/api/generate/rig?view=5&voxelLayer=true&size=512' -o pose.png
-curl -f -H 'Content-Type: application/json' -d '{"code":"MC119V7I","size":256}' http://127.0.0.1:3000/api/generate -o avatar.png
-curl -f -F 'skin=@renderer/Default.png' -F 'modelType=chibi' -F 'motion=wave' -F 'caption=Hi' -F 'format=GIF' http://127.0.0.1:3000/api/generate -o wave.gif
-```
+<a name="endpoints"></a>
 
-| 入口 | 用途 |
-| --- | --- |
-| `GET /health` | 运行状态与版本 |
-| `GET /api/models` | 模型、尺寸、图案、姿势、动图和物品编号范围 |
-| `GET /api/generate` | 通过查询参数渲染 |
-| `GET /api/generate/side/mojang/Notch` | 按模型、来源和玩家名渲染 |
-| `POST /api/generate` | 接收 JSON、表单、multipart 文件或 image/png 原始数据 |
+## 📖 API 接口文档
 
-成功时直接返回图片，响应头 `X-MCCAG-Code` 提供相应分享码。分享码可能含玩家名和皮肤站域名，上传的皮肤不会嵌入分享码。建议用 POST 传入含玩家信息的参数，避免出现在访问日志的 URL 中。
+| 方法 | 路径 | 返回内容 |
+| --- | --- | --- |
+| GET | `/health` | 运行状态和版本，始终免令牌 |
+| GET | `/api/models` | 支持的模型、尺寸、动画、姿势、图案与物品编号范围 |
+| GET / POST | `/api/generate` | 用查询参数或请求体生成图片 |
+| GET / POST | `/api/generate/{model}` | 在路径中指定模型 |
+| GET / POST | `/api/generate/{model}/{method}/{username}` | 沿用 V3 的玩家名路径 |
 
-### 常用字段
+`POST` 支持 `application/json`、`multipart/form-data`、`application/x-www-form-urlencoded` 和 `image/png`。直接发送 PNG 时，把模型和选项放到路径或查询字符串。使用表单传入对象时，先将它序列化为 JSON 字符串。
 
-- `model` 或 `modelType` 可填 minimal（不死图腾）、vintage（复古风）、side（2D 侧身）、sprite（Q版 侧身）、chibi（Q版 GIF）、rig（3D 自定义）。
-- `size` 支持 64、128、256、512、1024、2048，单位为像素。默认静态模型 512，chibi 256。chibi 允许 PNG、GIF、APNG，其他模型输出 PNG。使用 `phase` 在 0 到 1 之间选取动图的一帧，不含 1。
-- `code` 接收 MC1 分享码或完整分享步骤。模型以码中记录为准，可另传尺寸、格式和设置。传入 `method=default` 可改用示例皮肤。
-- `options` 可传网页模型设置，另支持 `generateOptions` 和 `backgroundOptions`。表单中用 JSON 字符串，JSON 请求中用对象。背景 `shape` 支持 square、circle、clear。3D 模型还可用 `poseJson` 传入「参数化调节」导出的 JSON。
-- 兼容第三代常用生成路径。默认背景、缩放与其他参数采用第四代的模型预设。第三代的缓存管理接口没有迁移。
-
-```json
-{
-  "model": "rig",
-  "size": 512,
-  "options": {
-    "view": 5,
-    "voxelLayer": true,
-    "laItem": 742,
-    "lightColor": "#ffe1cb",
-    "shape": "circle",
-    "bgStyle": "gradient",
-    "colors": ["#b5edff", "#f5d8ff"]
-  }
-}
-```
+**响应**　成功返回 `200` 和图片二进制数据，`Content-Type` 为 `image/png`、`image/gif` 或 `image/apng`。响应头 `X-MCCAG-Code` 提供本次造型的分享码。错误返回 JSON，例如 `{"error":"Invalid size"}`。
 
 ### 皮肤来源
 
-| method | 相关字段 |
+| `method` | 必要输入 | 行为 |
+| --- | --- | --- |
+| `default` | 无 | 使用 [Default.png](renderer/Default.png)，适合离线调用和复现示例 |
+| `mojang` | `username` | 玩家名或 UUID，经 Minotar 获取皮肤 |
+| `website` | `website`、`username` | CSL 皮肤站域名与角色名，域名不带协议 |
+| `upload` | `skin` | 上传文件、Base64 字符串或 PNG Data URL |
+| `url` | `skinUrl` | 读取受允许域名上的 HTTPS 图片 |
+
+皮肤必须是 PNG。宽度须为 64 的整数倍，范围 64–1024 px，高度等于宽度或其一半。皮肤上限 **2 MiB**，整个 POST 请求体上限 **3 MiB**。服务只接受受允许的远程来源，遇到重定向会停止。
+
+<details>
+<summary><b>🌐 皮肤站与远程图片的请求体</b></summary>
+
+下面两个请求体适用于 `POST /api/generate`。皮肤站示例中的角色名需换成该站实际存在的名字。
+
+```json
+{
+  "method": "website",
+  "website": "littleskin.cn",
+  "username": "Alex",
+  "model": "sprite",
+  "options": { "pose": "sit", "shape": "circle" }
+}
+```
+
+使用允许的图片地址生成复古头像。
+
+```json
+{
+  "method": "url",
+  "skinUrl": "https://minotar.net/skin/Notch",
+  "model": "vintage",
+  "options": { "type": "head", "border": 2 }
+}
+```
+
+</details>
+
+### 渲染参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `model` 或 `modelType` | string | 默认 `minimal`，见下方六种模型 |
+| `size` | number | 64、128、256、512、1024、2048。`chibi` 默认 256，其余默认 512 |
+| `format` | string | 动态 `chibi` 默认 GIF，也可用 APNG 或 PNG。静态输出仅支持 PNG |
+| `phase` | number | 动画截帧位置，取值从 0 到小于 1。配合 `format: "PNG"` 使用 |
+| `code` | string | 以 MC1 开头的分享码，或含码的完整分享步骤 |
+| `options` | object | 模型、姿势、背景等选项。也接受 `generateOptions` 和 `backgroundOptions` |
+| `poseJson` | object / string | 仅用于 `rig`，接收网页「参数化调节」导出的姿势 JSON |
+
+**参数覆盖顺序**　先从分享码或模型默认值开始。`poseJson` 可替换 3D 设置，然后依次合并 `generateOptions`、`backgroundOptions`、`options` 和顶层同名选项，后者优先。分享码中的模型优先于请求的模型名。只想换皮肤时，可同时传入 `code` 与 `skin`。
+
+### 六种模型
+
+| 模型 | 常用设置 | 示例 |
+| --- | --- | --- |
+| `minimal` 不死图腾 | 全身、半身、头像，头与四肢平面旋转 | `{"type":"full","turnHead":12,"turnLA":-30}` |
+| `vintage` 复古风 | 头像或全身、边框、头与手臂旋转 | `{"type":"head","border":3,"color":"#263650"}` |
+| `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"texture":true,"shadow":10}` |
+| `sprite` Q版 侧身 | 6 种姿势、朝向、描边和皮肤外层 | `{"pose":"reach","facing":"right","layer":"raised"}` |
+| `chibi` Q版 GIF | 39 种动画、18 种静态姿势，可选上下文字 | `{"motion":"wave","caption":"Hi","captionTop":true}` |
+| `rig` 3D 自定义 | 6 个预设、关节、灯光、物品与立体外层 | `{"view":5,"voxelLayer":true,"laItem":742}` |
+
+<details>
+<summary><b>🎨 背景、姿势和物品字段速查</b></summary>
+
+| 选项 | 可用值 |
 | --- | --- |
-| default | 内置示例皮肤 |
-| mojang | username 为玩家名或 UUID，通过 Minotar 读取皮肤 |
-| website | website 为皮肤站域名，username 为角色名，需支持 CSL |
-| upload | skin 为上传的 PNG 文件或 Base64 字符串，最大 2 MiB |
-| url | skinUrl 为允许来源的 HTTPS 图片地址 |
+| `shape` | `square` 方形、`circle` 圆形、`clear` 透明。圆形裁切也会作用于人物和文字 |
+| `bgStyle` | `solid` 纯色、`gradient` 渐变、`radial` 放射、`pattern` 图案 |
+| `colors` | 1 或 2 个 `#RRGGBB` 颜色值。只有一个颜色时默认纯色，两个颜色时复古风默认放射，其他模型默认渐变 |
+| `pattern` | `grass`、`sakura`、`bluesky`、`nightsky`、`desert`、`mountains`、`snowy`、`village`、`nether`、`end`、`jungle`、`cabin` |
+| `bgScale` | 背景缩放 25–200，圆形和纯色最大 100，放射样式固定 100 |
+| `angle`、`count`、`vignette` | 角度 0–360，放射条数 6–26，暗角 0–100 |
+| `arms`、`layer` | 手臂 `auto`、`wide`、`slim`，外层 `raised`、`flat`、`off`，适用于两款 Q版与 3D |
+| `motion`、`still` | 动画名取自 `moves`，静态姿势名取自 `stills`。静态姿势需搭配 `animate: false` |
+| `speed`、`caption` | 速度 0.5–2，步长 0.25。文字长度最多 24 个 UTF-16 代码单元 |
+| `view` | 0–2 为头像，3–4 为站姿，5 为坐姿。切换视角会重置关节，随后可继续传入自定义关节值 |
+| `laItem`、`raItem` | 左右手分别使用 639–1304 的物品编号，`none` 表示空手。对应的 `laItemScale`、`raItemScale` 范围为 25–200 |
+| `lightColor`、`ambient`、`light` | 光照颜色为 `#RRGGBB`，环境光与主光强度范围为 0–130 |
 
-PNG 的宽度为 64 的整数倍，最大 1024，高度为宽度或其一半。单次请求体上限 3 MiB。错误响应为 JSON，常见状态码有 400、401、404、413、415、502、503。单进程一次处理一个渲染任务，收到 503 时请稍后重试。
+获取当前版本的完整枚举列表可运行 `curl -fsS http://127.0.0.1:3000/api/models`。模型默认值见 [render.js](renderer/render.js)，分享码支持的范围见 [share.js](renderer/share.js)。
 
-### 部署选项
+</details>
 
-- 使用环境变量 `HOST`、`PORT` 指定监听地址和端口。面向公网时建议通过 HTTPS 反向代理提供服务，并在代理处限制请求频率。
-- 可用 `MCCAG_API_TOKEN` 设置服务端令牌。启用时，除健康检查外，客户端请求需携带 `Authorization: Bearer <token>`。默认没有令牌，请勿将令牌写入前端或提交到仓库。
-- `MCCAG_SKIN_SITES` 默认为 littleskin.cn，`MCCAG_IMAGE_HOSTS` 默认为 textures.minecraft.net,minotar.net。可配置为逗号分隔的可信公网域名，远程读取只使用 HTTPS，遇到重定向会停止。
+<a name="recipes"></a>
 
-## 同步渲染代码
+## 🧪 使用示例
 
-仓库已包含渲染所需的文件。维护时可执行 `node sync-renderer.js ../MCCAG-v4` 从相邻的前端仓库更新渲染模块、默认皮肤和物品图集，再执行 `npm test`。同步脚本把浏览器 Canvas 创建方式替换为 Node.js 实现，并排除网页下载按钮的逻辑。
+<details open>
+<summary><b>01　上传皮肤并生成透明头像</b></summary>
 
-沿用 MCCAG 前端的 GPL-3.0 许可。gifenc 使用 [MIT 许可](renderer/gifenc.LICENSE.txt)。Minecraft 名称及相关素材归各自权利人所有。
+在仓库根目录执行。将 `renderer/Default.png` 换成自己的皮肤即可。
+
+```bash
+curl -fsS http://127.0.0.1:3000/api/generate \
+  -F 'skin=@renderer/Default.png' \
+  -F 'modelType=side' \
+  -F 'generateOptions={"type":"head","mirror":true}' \
+  -F 'backgroundOptions={"shape":"clear"}' \
+  -o head.png
+```
+
+</details>
+
+<details>
+<summary><b>02　按玩家名获取皮肤，或直接发送 PNG</b></summary>
+
+```bash
+curl -fsS 'http://127.0.0.1:3000/api/generate/minimal/mojang/Notch?size=256' -o player.png
+
+curl -fsS 'http://127.0.0.1:3000/api/generate/sprite?pose=sit&size=256' \
+  -H 'Content-Type: image/png' --data-binary @renderer/Default.png -o sit.png
+```
+
+第一条请求需要服务端能访问 Minotar。若皮肤源不可用，可以用第二种方式直接上传文件。
+
+</details>
+
+<details>
+<summary><b>03　用 JavaScript 生成带道具的 3D 坐姿，读回分享码</b></summary>
+
+保存为 `example.mjs`，启动服务后运行 `node example.mjs`。
+
+```js
+import { writeFile } from 'node:fs/promises'
+
+const response = await fetch('http://127.0.0.1:3000/api/generate', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    model: 'rig',
+    size: 512,
+    options: {
+      view: 5, voxelLayer: true, laItem: 742, lightColor: '#ffe1cb',
+      shape: 'circle', bgStyle: 'gradient', colors: ['#b5edff', '#f5d8ff']
+    }
+  })
+})
+if (!response.ok) throw new Error((await response.json()).error)
+await writeFile('pose.png', new Uint8Array(await response.arrayBuffer()))
+console.log(response.headers.get('X-MCCAG-Code'))
+```
+
+</details>
+
+<details>
+<summary><b>04　把挥手动图转为 APNG 或截取一帧</b></summary>
+
+```bash
+curl -fsS http://127.0.0.1:3000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"MC1QmRy6ZTk6o","format":"APNG"}' -o wave.apng
+
+curl -fsS http://127.0.0.1:3000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"MC1QmRy6ZTk6o","format":"PNG","phase":0.25}' -o frame.png
+```
+
+</details>
+
+> [!IMPORTANT]
+> 分享码可以包含玩家名和皮肤站域名。上传的图片数据、远程图片 URL 和自定义物品图片不会嵌入码中。请避免把含个人信息的分享码放在公开 URL 或日志中。
+
+<a name="deploy"></a>
+
+## 🐳 部署与配置
+
+从仓库根目录用 [Dockerfile](Dockerfile) 构建镜像。镜像包含 Noto CJK 字体，直接在宿主机运行时请为中文动图安装可用的中文字体。
+
+```bash
+docker build -t mccag-v4-api .
+docker run -d --name mccag-api -p 127.0.0.1:3000:3000 mccag-v4-api
+curl -fsS http://127.0.0.1:3000/health
+```
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Docker 容器内部为 `0.0.0.0` |
+| `PORT` | `3000` | HTTP 监听端口 |
+| `MCCAG_API_TOKEN` | 未设置 | 启用后，除 `/health` 外都要带 `Authorization: Bearer <token>` |
+| `MCCAG_SKIN_SITES` | `littleskin.cn` | 允许的 CSL 站点，多个域名用英文逗号分隔 |
+| `MCCAG_IMAGE_HOSTS` | `textures.minecraft.net,minotar.net` | 允许直接读取图片的 HTTPS 域名，多个域名用英文逗号分隔 |
+
+对外提供服务时，请使用 HTTPS 反向代理、访问令牌和请求限流。只配置可信的公网域名。令牌由服务端保管，客户端从环境变量读取。
+
+```bash
+curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/models
+```
+
+### 常见错误
+
+| 状态 | 排查方向 |
+| --- | --- |
+| `400` | 检查模型大小写、分享码、尺寸、PNG 结构和远程来源域名 |
+| `401` | 核对 Bearer 前缀、空格和服务端令牌 |
+| `404 / 405` | 核对路径、请求方法，以及皮肤源上是否存在该角色 |
+| `413 / 415` | 减小请求体，检查请求的 Content-Type |
+| `502` | 检查服务端到皮肤源的网络、超时或重定向 |
+| `503` | 单个进程一次处理一项渲染任务。稍后重试或分散到多个实例 |
+| `500` | 先用内置皮肤复现，检查服务日志、Canvas 依赖和字体 |
+
+<a name="migration"></a>
+
+## 🧭 从第三代迁移
+
+沿用 [V3 API](https://github.com/MCCAG/MCCAG-v3-Api) 的常用生成路径及 `modelType`、`generateOptions` 和 `backgroundOptions` 字段。迁移前请核对以下差异。
+
+- **背景**　省略背景参数时使用模型默认背景。要透明图请显式传 `shape: "clear"`。
+- **认证**　使用 `MCCAG_API_TOKEN`，健康检查免认证。旧的缓存令牌不再适用。
+- **缓存**　V4 按请求渲染，响应使用 `Cache-Control: no-store`。旧版缓存统计、清理和预构建镜像说明不适用。
+- **远程图片**　先配置允许的主机名。V3 中直接传入的任意第三方图片链接可能被拒绝。
+
+<details>
+<summary><b>🛠️ 项目结构与渲染器同步</b></summary>
+
+| 文件 | 职责 |
+| --- | --- |
+| [server.js](server.js) | HTTP 路由、令牌、请求体解析与图片响应 |
+| [parameters.js](parameters.js) | 参数解析、分享码与模型选项校验 |
+| [skins.js](skins.js) | 皮肤来源、大小限制与 PNG 解码 |
+| [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
+| [test/api.test.js](test/api.test.js) | 请求、图片、分享码还原和异常输入检查 |
+
+仓库已带可运行的渲染器。需要同步时，将前端仓库放在相邻目录，再运行以下命令。同步脚本会覆盖对应文件，请先保存本地更改。
+
+```bash
+node sync-renderer.js ../MCCAG-v4
+npm test
+```
+
+脚本在复制时将浏览器 Canvas 换成 Node.js 实现，移除网页下载按钮的逻辑。不同平台的字体与抗锯齿效果可能略有差异。
+
+</details>
+
+## 📄 许可与致谢
+
+沿用 [GNU GPL v3.0](LICENSE)，gifenc 采用 [MIT 许可](renderer/gifenc.LICENSE.txt)。感谢 [初代项目](https://github.com/Natsusomekeishi/MCCAG)、第三代 API 贡献者与提供反馈的开发者。欢迎附上脱敏后的最小请求和响应状态[反馈问题](https://github.com/MCCAG/MCCAG-v4-Api/issues)。
+
+---
+
+<div align="center">
+
+**喜欢 MCCAG？欢迎点亮一颗 ⭐ Star**
+
+Made with ❤️ by [Keishi](https://space.bilibili.com/23785358/) & [LonelySail](https://github.com/Lonely-Sails/)
+
+[项目主页](https://github.com/MCCAG/) · [QQ 交流群 597688340](https://qm.qq.com/q/apvmPE1Wes) · [爱发电](https://afdian.com/a/Keishi/)
+
+</div>
