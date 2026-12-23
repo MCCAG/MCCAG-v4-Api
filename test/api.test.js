@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { api } from '../server.js'
 import { readCode } from '../renderer/share.js'
+import { skinFor } from '../skins.js'
 
 test('render endpoints and share codes', async (t) => {
   const server = api({ token: '' }).listen(0, '127.0.0.1')
@@ -17,14 +18,17 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.equal((await get('/health')).status, 200)
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.1.0' })
   const { models } = await (await get('/api/models')).json()
   assert.equal(models.length, 6)
   for (const model of models) {
     const res = await get('/api/generate/' + model + '?size=128&format=PNG')
     assert.equal(res.status, 200, model)
     const code = res.headers.get('x-mccag-code')
-    assert.equal(readCode(code).model, model)
+    const decoded = readCode(code)
+    assert.equal(decoded.model, model)
+    if (model === 'rig') assert.equal(decoded.options.voxelLayer, true)
+    if (model === 'chibi') assert.equal(decoded.options.pixelated, true)
     const png = Buffer.from(await res.arrayBuffer())
     assert.equal(png.readUInt32BE(16), 128)
     const fromCode = await post({ code })
@@ -41,6 +45,14 @@ test('render endpoints and share codes', async (t) => {
     assert.equal(response.status, 200)
     assert.ok(format === 'GIF' ? data.toString('ascii', 0, 3) === 'GIF' : data.includes('acTL'))
   }
+  const classic = await post({ model: 'chibi', size: 64, format: 'APNG', pixelated: false, motion: 'wave' })
+  assert.equal(readCode(classic.headers.get('x-mccag-code')).options.pixelated, false)
+  const animation = Buffer.from(await classic.arrayBuffer())
+  assert.equal(animation.readUInt32BE(animation.indexOf('acTL') + 4), 2)
+  const side = await post({ model: 'side', size: 64, layer: 'flat', coat: false })
+  const { options } = readCode(side.headers.get('x-mccag-code'))
+  assert.equal(options.layer, 'flat')
+  assert.equal(options.coat, false)
   const form = new FormData()
   form.append(
     'skin',
@@ -62,4 +74,10 @@ test('render endpoints and share codes', async (t) => {
     { method: 'url', skinUrl: 'https://example.invalid/a.png' },
   ])
     assert.equal((await post(input)).status, 400)
+})
+
+test('missing Mojang player cannot silently become a mirror placeholder', async (t) => {
+  const upstream = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }))
+  await assert.rejects(skinFor({ method: 'mojang', identity: { name: 'Not_A_Player' } }, {}), { status: 404 })
+  assert.equal(upstream.mock.calls.length, 1)
 })

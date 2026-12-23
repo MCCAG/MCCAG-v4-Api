@@ -1,6 +1,6 @@
 {
   "name": "mccag-v4-api",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "MCCAG V4 Minecraft skin renderer with six models and MC1 share codes",
   "type": "module",
   "private": true,

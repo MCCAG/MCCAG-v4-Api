@@ -6,6 +6,7 @@ const source = resolve(import.meta.dirname, process.argv[2] || '../MCCAG-v4')
 const target = join(import.meta.dirname, 'renderer')
 const modules = [
   'chibi',
+  'chibi-frames',
   'export',
   'formats',
   'gifenc',

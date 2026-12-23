@@ -30,14 +30,38 @@ export async function bounded(stream, max) {
 async function download(url, max = maxSkin) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error' })
-    if (!res.ok) {
+    if (!res.ok || res.status === 204) {
       await res.body?.cancel()
-      throw new ApiError('Skin source unavailable', res.status === 404 ? 404 : 502)
+      throw new ApiError('Skin source unavailable', res.status === 404 || res.status === 204 ? 404 : 502)
     }
     return await bounded(res.body, max)
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError('Skin source unavailable', 502)
+  }
+}
+
+async function minecraftSkin(name) {
+  let uuid = name.replaceAll('-', '')
+  try {
+    if (!/^[0-9a-f]{32}$/i.test(uuid)) {
+      check(/^\w{1,16}$/.test(name), 'username')
+      const player = await download('https://api.mojang.com/users/profiles/minecraft/' + name, 16384)
+      uuid = JSON.parse(player).id
+      if (!/^[0-9a-f]{32}$/i.test(uuid)) throw new ApiError('Player not found', 404)
+    }
+    const data = await download('https://sessionserver.mojang.com/session/minecraft/profile/' + uuid, 131072)
+    const profile = JSON.parse(data)
+    const entry = profile.properties?.find((p) => p.name === 'textures')
+    if (!entry || profile.id?.toLowerCase() !== uuid.toLowerCase())
+      throw new ApiError('Player not found', 404)
+    const url = JSON.parse(Buffer.from(entry.value, 'base64')).textures?.SKIN?.url
+    if (!/^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]{32,64}$/i.test(url))
+      throw new ApiError('Skin not found', 404)
+    return download(url.replace(/^http:/i, 'https:'))
+  } catch (err) {
+    if (err instanceof ApiError) throw err
+    throw new ApiError('Invalid skin source response', 502)
   }
 }
 
@@ -53,7 +77,7 @@ async function bytes({ method, identity }, input) {
       check(typeof input.skin === 'string', 'skin')
       return Buffer.from(input.skin.replace(/^data:image\/png;base64,/i, ''), 'base64')
     case 'mojang':
-      return download('https://minotar.net/skin/' + encodeURIComponent(identity.name.replaceAll('-', '')))
+      return minecraftSkin(identity.name)
     case 'website': {
       const { host, name } = identity
       check(csl.has(host), 'skin site')
