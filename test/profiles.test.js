@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas'
 import { readSkin } from '../renderer/skin.js'
 import { legacyAvatar } from '../renderer/legacy.js'
 import { sprite } from '../renderer/sprite.js'
-import { defaults } from '../renderer/render.js'
+import { defaults, render } from '../renderer/render.js'
 
 function fixture(scale, kind, old = false) {
   const image = createCanvas(64 * scale, (old ? 32 : 64) * scale)
@@ -84,5 +84,36 @@ test('Keep separate accessories and the original layer choices', () => {
     const parts = fixture(2, 'cap').parts('auto', layer)
     assert.equal(parts.head.front.outer, null)
     assert.equal(pixel(small(parts, 'right'), 31, 8)[3], 0)
+  }
+})
+
+test('Center the whole caption group and keep text steady during motion', () => {
+  const skin = fixture(1, 'cap')
+  const n = 256
+  for (const animate of [false, true]) {
+    for (const captionTop of [false, true]) {
+      for (const captionGap of [0, 25, 50]) {
+        const o = { ...defaults('chibi'), animate, captionTop, captionGap, caption: 'Hi', scale: 68 }
+        let top = n, bottom = 0
+        const edges = new Set()
+        for (let frame = 0; frame < (animate ? 16 : 1); frame++) {
+          const c = render(skin, 'chibi', o, n, { phase: frame / 16, transparent: true })
+          const pixels = c.getContext('2d').getImageData(0, 0, n, n).data
+          let a = n, b = 0
+          for (let i = 3; i < pixels.length; i += 4) {
+            if (pixels[i] < 9) continue
+            const y = Math.floor(i / (n * 4))
+            a = Math.min(a, y)
+            b = Math.max(b, y + 1)
+          }
+          edges.add(captionTop ? a : b)
+          top = Math.min(a, top)
+          bottom = Math.max(b, bottom)
+        }
+        assert.equal(edges.size, 1)
+        assert.ok(top > 0 && bottom < n && top < bottom)
+        assert.ok(Math.abs(top + bottom - n) <= 2, JSON.stringify({ animate, captionTop, captionGap, top, bottom }))
+      }
+    }
   }
 })
