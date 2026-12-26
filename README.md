@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.4](https://img.shields.io/badge/MCCAG-V4.4-7076ce)](https://mccag.cn/)
+[![MCCAG V4.5](https://img.shields.io/badge/MCCAG-V4.5-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -32,6 +32,10 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 这三张图均由本仓库的渲染器生成。把任一短码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以直接用下面的命令复现第二张图。
 
 <a name="quick-start"></a>
+
+### V4.5 变化
+
+Q 版 GIF 的 `captionY` 支持 -50 至 150 的整数。0 贴底，100 贴顶，超出时缩小人物，为文字留出空间。旧版 `captionTop` 和分享码继续可用。
 
 ### V4.4 变化
 
@@ -82,7 +86,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.4.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.5.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 > [!NOTE]
 > 文中的 `127.0.0.1:3000` 指你自己启动的服务。使用其他运营者提供的实例时，请先确认其地址、版本、令牌与使用限制。官网编辑器的域名不能直接当作 API 地址。
@@ -167,7 +171,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `vintage` 复古风 | 头像或全身、边框、头与手臂旋转 | `{"type":"head","border":3,"color":"#263650"}` |
 | `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"originalModel":false,"texture":true,"shadow":10}` |
 | `sprite` Q版 侧身 | 6 种姿势、朝向、描边和皮肤外层 | `{"pose":"reach","facing":"right","layer":"raised"}` |
-| `chibi` Q版 GIF | 39 种动画、18 种静态姿势，可选上下文字 | `{"motion":"wave","pixelated":false,"caption":"Hi","captionTop":true}` |
+| `chibi` Q版 GIF | 39 种动画、18 种静态姿势，文字位置可调 | `{"motion":"wave","pixelated":false,"caption":"Hi","captionY":100}` |
 | `rig` 3D 自定义 | 6 个预设、关节、灯光、物品与立体外层 | `{"view":5,"voxelLayer":true,"laItem":742}` |
 
 <details>

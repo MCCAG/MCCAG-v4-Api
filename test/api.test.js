@@ -18,7 +18,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.4.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.5.0' })
   const { models } = await (await get('/api/models')).json()
   assert.equal(models.length, 6)
   for (const model of models) {
@@ -49,6 +49,12 @@ test('render endpoints and share codes', async (t) => {
     const data = Buffer.from(await response.arrayBuffer())
     assert.equal(response.status, 200)
     assert.ok(format === 'GIF' ? data.toString('ascii', 0, 3) === 'GIF' : data.includes('acTL'))
+  }
+  for (const captionY of [-50, 0, 50, 100, 150]) {
+    const result = await post({model: 'chibi', size: 64, format: 'PNG', caption: 'Hi', captionY})
+    assert.equal(result.status, 200)
+    assert.equal(readCode(result.headers.get('x-mccag-code')).options.captionY, captionY)
+    await result.arrayBuffer()
   }
   const classic = await post({ model: 'chibi', size: 64, format: 'APNG', pixelated: false, motion: 'wave' })
   assert.equal(readCode(classic.headers.get('x-mccag-code')).options.pixelated, false)
