@@ -39,6 +39,13 @@ test('render endpoints and share codes', async (t) => {
     const fromCode = await post({ code })
     assert.deepEqual(Buffer.from(await fromCode.arrayBuffer()), png)
   }
+  for (const facing of ['left','right']) {
+    const res = await post({ model:'side', facing, size:128 })
+    assert.equal(res.status,200)
+    assert.equal(readCode(res.headers.get('x-mccag-code')).options.facing, facing)
+    await res.arrayBuffer()
+  }
+  assert.equal(readCode('MC13sjU3CU7G').options.mirror, true)
   for (const view of [6, 7, 8]) {
     const options = {
       view, helmet: 'turtle', chestplate: 'diamond', leggings: 'gold', boots: 'netherite',

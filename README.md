@@ -169,7 +169,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | --- | --- | --- |
 | `minimal` 不死图腾 | 全身、半身、头像，头与四肢平面旋转 | `{"type":"full","turnHead":12,"layer":"raised","coatLayer":"flat"}` |
 | `vintage` 复古风 | 头像或全身、边框、头与手臂旋转 | `{"type":"head","border":3,"color":"#263650"}` |
-| `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"originalModel":false,"texture":true,"shadow":10}` |
+| `side` 2D 侧身 | 左右朝向、光影、投影、半身或头像 | `{"facing":"left","originalModel":false,"texture":true,"shadow":10}` |
 | `sprite` Q版 侧身 | 6 种姿势、朝向、描边和皮肤外层 | `{"pose":"reach","facing":"right","layer":"raised"}` |
 | `chibi` Q版 GIF | 39 种动画、18 种静态姿势，文字位置可调 | `{"motion":"wave","pixelated":false,"caption":"Hi","captionTop":true,"captionGap":12}` |
 | `rig` 3D 自定义 | 9 个预设、部位缩放、关节、盔甲、光照与物品 | `{"view":5,"voxelLayer":true,"laItem":742}` |

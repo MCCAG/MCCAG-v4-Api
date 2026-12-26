@@ -107,6 +107,7 @@ export function parameters(input) {
       )
       options[key] = fieldValue(key, value, options[key])
     }
+    if (model === 'side' && Object.hasOwn(overrides, 'facing')) options.mirror = false
     if (model === 'chibi') {
       if ('captionGap' in overrides || 'captionTop' in overrides) {
         check(Number.isInteger(options.captionGap) && options.captionGap >= 0 && options.captionGap <= 50, 'captionGap')

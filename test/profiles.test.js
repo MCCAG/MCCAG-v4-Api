@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { readSkin } from '../renderer/skin.js'
 import { legacyAvatar } from '../renderer/legacy.js'
-import { sprite } from '../renderer/sprite.js'
+import { sprite, spritePoses } from '../renderer/sprite.js'
 import { defaults, render } from '../renderer/render.js'
 
 function fixture(scale, kind, old = false) {
@@ -135,19 +135,60 @@ test('Feet-up pose and head retain an integer outline at every skin resolution',
     for (const facing of ['left', 'right']) {
       for (const border of [0, 1, 2]) {
         const opts = { ...defaults('sprite'), facing, border, texture: false, ink: '#000000' }
+        for (const pose of spritePoses) {
+          const tile = sprite(parts, { ...opts, pose })
+          assert.deepEqual([tile.width, tile.height], [40, 40])
+          const face = pixel(tile, 20, pose === 'head' ? 20 : 12)
+          assert.deepEqual(face, [255, 183, 65, 255])
+        }
         const head = sprite(parts, { ...opts, pose: 'head' })
-        assert.equal(head.width, 22 + 2 * border)
+        assert.equal(head.width, 40)
         for (let x = 0; x < head.width; x++) {
-          const outline = x < border || x >= head.width - border
-          assert.deepEqual(pixel(head, x, head.height / 2), outline ? [0,0,0,255] : [255,183,65,255])
+          const inside = x >= 9 && x < 31
+          const rgba = inside ? [255, 183, 65, 255] : [0, 0, 0, x >= 9-border && x < 31+border ? 255 : 0]
+          assert.deepEqual(pixel(head, x, head.height / 2), rgba)
         }
         const raised = sprite(parts, { ...opts, pose: 'sit' })
-        assert.equal(raised.width, 30 + 2 * border)
+        assert.equal(raised.width, 40)
         const colors = (row, channel, value) => Array.from({ length: raised.width }, (_, x) =>
-          pixel(raised, x, row + border)[channel]).filter((c) => c === value).length
+          pixel(raised, x, row + 5)[channel]).filter((c) => c === value).length
         assert.equal(colors(18, 2, 255), 28)
         assert.equal(colors(27, 0, 231), 22)
       }
     }
   }
+})
+
+test('Side facing shows the other side without reversing the front design', () => {
+  const c = createCanvas(64,64)
+  const g = c.getContext('2d')
+  for (const [x, color] of [[0, '#ff0000'], [8, '#00ff00'], [12, '#ffff00'], [16, '#0000ff']]) {
+    g.fillStyle = color
+    g.fillRect(x, 8, x===0 || x===16 ? 8 : 4, 8)
+  }
+  const skin = readSkin(c)
+  for (const originalModel of [false, true]) {
+    const head = (facing, mirror=false) => legacyAvatar(skin.image, 'side',
+      { ...defaults('side'), type:'head', texture:false, originalModel, facing, mirror }, skin.parts())
+    const a = head('right'), b = head('left'), old = head('right',true)
+    assert.deepEqual(pixel(a,180,470),[255,0,0,255])
+    assert.deepEqual(pixel(b,820,470),[0,0,255,255])
+    assert.deepEqual(pixel(old,820,470),[255,0,0,255])
+    assert.deepEqual(pixel(b,320,470),[0,255,0,255])
+    assert.deepEqual(pixel(b,560,470),[255,255,0,255])
+  }
+})
+
+test('Head-only fit honours head and overall scale independently', () => {
+  const skin=fixture(1,'bare')
+  const width=(scale,headScale) => {
+    const o={...defaults('rig'),shape:'clear',model:[0,0,0],head:[0,0,0],body:[0,0,0],onlyHead:true,scale,headScale}
+    const c=render(skin,'rig',o,200)
+    const data=c.getContext('2d').getImageData(0,100,200,1).data
+    return Array.from(data).filter((v,i)=>i%4===3 && v>=128).length
+  }
+  const full=width(100,100)
+  assert.ok(full > 90)
+  assert.ok(Math.abs(2*width(100,50) - full) <= 2)
+  assert.equal(width(100,50),width(50,100))
 })

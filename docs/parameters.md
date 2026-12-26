@@ -7,7 +7,7 @@
 ```bash
 curl -fsS http://127.0.0.1:3000/api/generate \
   -H 'Content-Type: application/json' \
-  -d '{"model":"side","options":{"type":"half","layer":"flat","mirror":true}}' \
+  -d '{"model":"side","options":{"type":"half","layer":"flat","facing":"left"}}' \
   -o portrait.png
 ```
 
@@ -15,7 +15,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | --- | --- | --- |
 | [不死图腾](#minimal) | `turnHead`、`turnLA`、`coatLayer` | 全身，粉色 |
 | [复古风](#vintage) | `border`、`color`、`turnHead` | 全身，蓝白放射 |
-| [2D 侧身](#side) | `mirror`、`originalModel`、`texture` | 半身，蓝粉渐变 |
+| [2D 侧身](#side) | `facing`、`originalModel`、`texture` | 半身，蓝粉渐变 |
 | [Q 版侧身](#sprite) | `pose`、`facing`、`shadow` | 向右站立，圆形 |
 | [Q 版 GIF](#chibi) | `motion`、`still`、`speed`、`caption` | 挥手动画 |
 | [3D 自定义](#rig) | `view`、`head`、`laItem`、`lightColor` | 坐姿全身 |
@@ -133,7 +133,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 ## 2D 侧身 · side
 
-`type` 默认 `big-head`，可用 `half` 表示半身，`head` 只画头像。`mirror` 默认关闭。`texture` 默认开启，控制身体明暗。`shadow` 控制人物投影，范围 0–100，默认 10，设为 0 可去掉投影。`originalModel` 默认关闭，打开后使用旧版裁切并忽略独立的外层选项。
+`type` 默认 `big-head`，可用 `half` 表示半身，`head` 只画头像。`facing` 选择 `right`（默认，向右）或 `left`（向左），会读取相应的侧面与手臂，保留正面图案的方向。旧分享码仍支持 `mirror` 水平镜像，显式传入 `facing` 时以朝向为准。`texture` 默认开启，控制身体明暗。`shadow` 控制人物投影，范围 0–100，默认 10，设为 0 可去掉投影。`originalModel` 默认关闭，打开后使用旧版裁切并忽略独立的外层选项。
 
 ```json
 {
@@ -148,7 +148,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
     "coat": true,
     "texture": true,
     "shadow": 10,
-    "mirror": true,
+    "facing": "left",
     "bgStyle": "gradient",
     "colors": ["#c4c1ff", "#ffcee9"],
     "angle": 110
