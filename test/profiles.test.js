@@ -117,3 +117,37 @@ test('Center the whole caption group and keep text steady during motion', () => 
     }
   }
 })
+
+test('Feet-up pose and head retain an integer outline at every skin resolution', () => {
+  for (const factor of [1, 2, 4]) {
+    const im = createCanvas(64 * factor, 64 * factor)
+    const g = im.getContext('2d')
+    g.scale(factor, factor)
+    g.fillStyle = '#ffb741'
+    g.fillRect(0, 8, 32, 8)
+    g.fillStyle = '#2859ff'
+    g.fillRect(16, 16, 40, 16)
+    g.fillRect(32, 48, 16, 16)
+    g.fillStyle = '#e75856'
+    g.fillRect(0, 16, 16, 16)
+    g.fillRect(16, 48, 16, 16)
+    const parts = readSkin(im).parts('wide', 'off', false)
+    for (const facing of ['left', 'right']) {
+      for (const border of [0, 1, 2]) {
+        const opts = { ...defaults('sprite'), facing, border, texture: false, ink: '#000000' }
+        const head = sprite(parts, { ...opts, pose: 'head' })
+        assert.equal(head.width, 22 + 2 * border)
+        for (let x = 0; x < head.width; x++) {
+          const outline = x < border || x >= head.width - border
+          assert.deepEqual(pixel(head, x, head.height / 2), outline ? [0,0,0,255] : [255,183,65,255])
+        }
+        const raised = sprite(parts, { ...opts, pose: 'sit' })
+        assert.equal(raised.width, 30 + 2 * border)
+        const colors = (row, channel, value) => Array.from({ length: raised.width }, (_, x) =>
+          pixel(raised, x, row + border)[channel]).filter((c) => c === value).length
+        assert.equal(colors(18, 2, 255), 28)
+        assert.equal(colors(27, 0, 231), 22)
+      }
+    }
+  }
+})

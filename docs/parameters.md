@@ -243,8 +243,16 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | --- | --- | --- | --- | --- | --- |
 | 正面头像 | 侧转头像 | 俯视头像 | 正面全身 | 侧转全身 | 坐姿全身 |
 
+新增三个迷你预设。`6` 挥手，`7` 趴姿，`8` 坐姿。可在设置 `view` 后单独覆盖任一部位的缩放比例。
+
+`helmet`（头盔）、`chestplate`（胸甲）、`leggings`（护腿）、`boots`（靴子）均可独立选择 `none`（默认）、`leather`、`chainmail`、`iron`、`copper`、`gold`、`diamond` 或 `netherite`。头盔额外支持 `turtle`。例如 `{"view":7,"helmet":"gold","boots":"iron","headScale":140,"ambientColor":"#ddeaff"}`。
+
 | 选项 | 范围或默认值 | 说明 |
 | --- | --- | --- |
+| `connectedJoints` | `true` | 平滑连接弯曲的肘膝。关闭时分段绘制，旧分享码默认关闭。 |
+| `headScale`、`bodyScale` | 25–200，默认 100 | 分别指定头部和躯干的大小，单位为 %。 |
+| `laScale`、`raScale`、`llScale`、`rlScale` | 25–200，默认 100 | 左臂、右臂、左腿、右腿的比例，单位为 %。 |
+| `ambientColor` | `#ffffff` | 环境光颜色。`lightColor` 单独控制阳光颜色。 |
 | `onlyHead` | 布尔值，随预设变化 | 仅绘制头部。 |
 | `model`、`head`、`body` | `[X,Y,Z]` | 整体、头部和躯干姿态。三个值为整数角度，各轴 −180° 至 180°。 |
 | `la`、`ra`、`ll`、`rl` | `[X,Y,Z,弯曲]` | 依次是左臂、右臂、左腿、右腿。第四项控制肘或膝，范围 0° 至 155°。 |

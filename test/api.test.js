@@ -39,6 +39,20 @@ test('render endpoints and share codes', async (t) => {
     const fromCode = await post({ code })
     assert.deepEqual(Buffer.from(await fromCode.arrayBuffer()), png)
   }
+  for (const view of [6, 7, 8]) {
+    const options = {
+      view, helmet: 'turtle', chestplate: 'diamond', leggings: 'gold', boots: 'netherite',
+      laScale: 25, rlScale: 200, ambientColor: '#ccedff', lightColor: '#ffc665', connectedJoints: view !== 7,
+    }
+    const res = await post({ model: 'rig', size: 128, options })
+    assert.equal(res.status, 200)
+    const decoded = readCode(res.headers.get('x-mccag-code')).options
+    for (const [key, value] of Object.entries(options)) assert.equal(decoded[key], value)
+    assert.ok((await res.arrayBuffer()).byteLength > 320)
+  }
+  for (const options of [{ boots: 'turtle' }, { helmet: 'invalid' }, { bodyScale: 24 }, { raScale: 201 }, { ambientColor: '#zzz' }, { view: 9 }])
+    assert.equal((await post({ model: 'rig', options })).status, 400)
+  assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
   for (const format of ['GIF', 'APNG']) {
     const response = await post({
       model: 'chibi',

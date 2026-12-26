@@ -172,7 +172,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `side` 2D 侧身 | 镜像、光影、投影、半身或头像 | `{"mirror":true,"originalModel":false,"texture":true,"shadow":10}` |
 | `sprite` Q版 侧身 | 6 种姿势、朝向、描边和皮肤外层 | `{"pose":"reach","facing":"right","layer":"raised"}` |
 | `chibi` Q版 GIF | 39 种动画、18 种静态姿势，文字位置可调 | `{"motion":"wave","pixelated":false,"caption":"Hi","captionTop":true,"captionGap":12}` |
-| `rig` 3D 自定义 | 6 个预设、关节、灯光、物品与立体外层 | `{"view":5,"voxelLayer":true,"laItem":742}` |
+| `rig` 3D 自定义 | 9 个预设、部位缩放、关节、盔甲、光照与物品 | `{"view":5,"voxelLayer":true,"laItem":742}` |
 
 <details>
 <summary><b>🎨 背景、姿势和物品字段速查</b></summary>
@@ -188,9 +188,11 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `arms`、`layer` | 手臂 `auto`、`wide`、`slim`，外层 `raised`、`flat`、`off`，手臂适用于两款 Q 版、3D 与新版 2D 侧身。头部外层也适用于不死图腾 |
 | `motion`、`still` | 动画名取自 `moves`，静态姿势名取自 `stills`。静态姿势需搭配 `animate: false` |
 | `speed`、`caption` | 速度 0.5–2，步长 0.25。文字长度最多 24 个 UTF-16 代码单元 |
-| `view` | 0–2 为头像，3–4 为站姿，5 为坐姿。切换视角会重置关节，随后可继续传入自定义关节值 |
+| `view` | 0–2 为头像，3–4 为站姿，5 为坐姿，6–8 依次为迷你挥手、趴姿和坐姿。切换视角会重置角度和部位比例，随后可继续传入自定义关节值 |
 | `laItem`、`raItem` | 左右手分别使用 639–1304 的物品编号，`none` 表示空手。对应的 `laItemScale`、`raItemScale` 范围为 25–200 |
-| `lightColor`、`ambient`、`light` | 光照颜色为 `#RRGGBB`，环境光与主光强度范围为 0–130 |
+| `connectedJoints`、`headScale` 等 | 肘膝默认平滑连接。头、躯干、左右手臂、左右腿分别缩放 25%–200% |
+| `helmet`、`chestplate`、`leggings`、`boots` | 分别设置头盔、胸甲、护腿和靴子。可选材质详见 [参数表](docs/parameters.md#rig) |
+| `ambientColor`、`lightColor` | 环境光与阳光分别使用 `#RRGGBB`，默认白色。`ambient` 与 `light` 的范围为 0–130 |
 
 获取当前版本的完整枚举列表可运行 `curl -fsS http://127.0.0.1:3000/api/models`。模型默认值见 [render.js](renderer/render.js)，分享码支持的范围见 [share.js](renderer/share.js)。
 
