@@ -99,19 +99,22 @@ export function parameters(input) {
     }
     for (const [key, value] of Object.entries(overrides)) {
       check(
-        Object.hasOwn(options, key) && !['image', 'imageAngle', 'waitText', 'legacyCaption'].includes(key),
+        Object.hasOwn(options, key) && !['image', 'imageAngle', 'waitText', 'legacyCaption', 'percentCaption'].includes(key),
         'option ' + key,
       )
       options[key] = fieldValue(key, value, options[key])
     }
     if (model === 'chibi') {
-      if (Object.hasOwn(overrides, 'captionY')) {
+      if ('captionGap' in overrides || 'captionTop' in overrides) {
+        check(Number.isInteger(options.captionGap) && options.captionGap >= 0 && options.captionGap <= 50, 'captionGap')
+        delete options.legacyCaption
+        delete options.percentCaption
+        options.captionY = 0
+      } else if (Object.hasOwn(overrides, 'captionY')) {
         check(Number.isInteger(options.captionY) && options.captionY >= -50 && options.captionY <= 150, 'captionY')
         options.captionTop = false
         delete options.legacyCaption
-      } else if (Object.hasOwn(overrides, 'captionTop')) {
-        options.legacyCaption = true
-        options.captionY = options.captionTop ? 100 : 0
+        options.percentCaption = true
       }
     }
     if (overrides.colors && !overrides.bgStyle) {

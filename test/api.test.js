@@ -50,6 +50,16 @@ test('render endpoints and share codes', async (t) => {
     assert.equal(response.status, 200)
     assert.ok(format === 'GIF' ? data.toString('ascii', 0, 3) === 'GIF' : data.includes('acTL'))
   }
+  for (const captionTop of [true, false]) {
+    for (const captionGap of [0, 25, 50]) {
+      const res = await post({ model: 'chibi', size: 128, format: 'PNG', caption: 'Hi', captionTop, captionGap })
+      assert.equal(res.status, 200)
+      const decoded = readCode(res.headers.get('x-mccag-code')).options
+      assert.equal(decoded.captionTop, captionTop)
+      assert.equal(decoded.captionGap, captionGap)
+      await res.arrayBuffer()
+    }
+  }
   for (const captionY of [-50, 0, 50, 100, 150]) {
     const result = await post({model: 'chibi', size: 64, format: 'PNG', caption: 'Hi', captionY})
     assert.equal(result.status, 200)
