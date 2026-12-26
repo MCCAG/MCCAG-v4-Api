@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.2](https://img.shields.io/badge/MCCAG-V4.2-7076ce)](https://mccag.cn/)
+[![MCCAG V4.4](https://img.shields.io/badge/MCCAG-V4.4-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -33,12 +33,16 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 <a name="quick-start"></a>
 
+### V4.4 变化
+
+2D 侧身与 Q 版侧身按左右两侧各自的外层透明度对齐帽顶。帽檐仍可向前伸出，耳朵和零散发饰保留原有层次。原有参数和分享码继续适用。
+
 ### V4.2 变化
 
 | 模型 | 参数 | 效果 |
 | --- | --- | --- |
 | `minimal` | `layer`、`coatLayer` | 分别控制头部和衣服，取值均为 `raised`（默认）、`flat`、`off`。仅头像及 64×32 旧皮肤没有独立的衣服外层。 |
-| `side` | `originalModel` | 默认 `false`，修正手臂和躯干的接缝。设为 `true` 使用原版裁切，忽略 `layer` 和 `coat`，保留镜像、构图和阴影。 |
+| `side` | `originalModel` | 默认 `false`，修正手臂和躯干的接缝。设为 `true` 使用旧版裁切，忽略 `layer` 和 `coat`，保留镜像、构图和阴影。 |
 
 以上选项均可存入 MC1 分享码。旧版分享码仍可读取。皮肤来源返回空内容、404 或 410 时，接口返回 404。连接失败或上游服务异常时返回 502。
 
@@ -78,7 +82,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.2.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.4.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 > [!NOTE]
 > 文中的 `127.0.0.1:3000` 指你自己启动的服务。使用其他运营者提供的实例时，请先确认其地址、版本、令牌与使用限制。官网编辑器的域名不能直接当作 API 地址。

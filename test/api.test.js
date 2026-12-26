@@ -18,7 +18,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.2.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.4.0' })
   const { models } = await (await get('/api/models')).json()
   assert.equal(models.length, 6)
   for (const model of models) {
