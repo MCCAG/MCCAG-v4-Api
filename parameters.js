@@ -1,6 +1,6 @@
 import { models, defaults } from './renderer/render.js'
 import { readCode, makeCode, sizes } from './renderer/share.js'
-import { armorSlots, partScales } from './renderer/rig-options.js'
+import { armorSlots, itemAngles, partScales } from './renderer/rig-options.js'
 import { presets, setView, joints } from './renderer/rig.js'
 import { readPose } from './renderer/rig-params.js'
 import { firstItem, lastItem } from './renderer/items.js'
@@ -8,7 +8,7 @@ import { moves, stills } from './renderer/chibi.js'
 import { spritePoses } from './renderer/sprite.js'
 import { patterns } from './renderer/patterns.js'
 
-export const catalog = { models, sizes, moves, stills, spritePoses, patterns, firstItem, lastItem, armorSlots, partScales, views: presets.length }
+export const catalog = { models, sizes, moves, stills, spritePoses, patterns, firstItem, lastItem, armorSlots, itemAngles, partScales, views: presets.length }
 export class ApiError extends Error {
   constructor(message, status = 400) {
     super(message)
@@ -51,6 +51,7 @@ function fieldValue(k, raw, example) {
   if (Object.hasOwn(armorSlots, k)) check(armorSlots[k].includes(raw), k)
   if (typeof example === 'number') {
     const value = Number(raw)
+    if (itemAngles.includes(k)) check(Number.isInteger(value) && Math.abs(value) <= 180, k)
     if (partScales.includes(k)) check(Number.isInteger(value) && value >= 25 && value <= 200, k)
     check(
       (typeof raw === 'string' || typeof raw === 'number') &&

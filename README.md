@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.5](https://img.shields.io/badge/MCCAG-V4.5-7076ce)](https://mccag.cn/)
+[![MCCAG V4.6](https://img.shields.io/badge/MCCAG-V4.6-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -32,6 +32,10 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 这三张图均由本仓库的渲染器生成。把任一短码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以直接用下面的命令复现第二张图。
 
 <a name="quick-start"></a>
+
+### V4.6 变化
+
+支持 8 位短码和旧 MC1 码。只有短码会向 MCCAG 服务请求解析，输出仍提供完整 MC1 码。左右手分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md)。
 
 ### V4.5 变化
 
@@ -157,7 +161,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `size` | number | 64、128、256、512、1024、2048。`chibi` 默认 256，其余默认 512 |
 | `format` | string | 动态 `chibi` 默认 GIF，也可用 APNG 或 PNG。静态输出仅支持 PNG |
 | `phase` | number | 动画截帧位置，取值从 0 到小于 1。配合 `format: "PNG"` 使用 |
-| `code` | string | 以 MC1 开头的分享码，或含码的完整分享步骤 |
+| `code` | string | 8 位短码、MC1 分享码或完整分享步骤 |
 | `options` | object | 模型、姿势、背景等选项。也接受 `generateOptions` 和 `backgroundOptions` |
 | `poseJson` | object / string | 仅用于 `rig`，接收网页「参数化调节」导出的姿势 JSON |
 

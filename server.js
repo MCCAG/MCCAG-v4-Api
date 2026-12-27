@@ -14,6 +14,25 @@ const png = (frame) => new Blob([frame.toBuffer('image/png')], { type: 'image/pn
 const maxBody = 3 * 1024 * 1024
 
 export async function generate(input) {
+  if (typeof input?.code === 'string') {
+    const token = input.code.trim().split(/\r?\n/).pop().trim().toUpperCase().replace(/^(.{4})[- ](.{4})$/, '$1$2')
+    if (/^[2-9A-HJ-NP-Z]{8}$/.test(token)) {
+      try {
+        const r = await fetch('https://proxy.mccag.cn/?api=resolve', {
+          method: 'POST', headers: { Origin: 'https://mccag.cn' }, body: JSON.stringify({ token }),
+          redirect: 'error', signal: AbortSignal.timeout(4500),
+        })
+        if (r.status === 404) throw new ApiError('Unknown share code', 404)
+        if (!r.ok) throw Error()
+        const { code } = await r.json()
+        if (typeof code !== 'string' || !/^MC1[0-9a-zA-Z]{4,860}$/.test(code)) throw Error()
+        input = { ...input, code }
+      } catch (e) {
+        if (e instanceof ApiError) throw e
+        throw new ApiError('Share service unavailable', 503)
+      }
+    }
+  }
   const params = parameters(input)
   const { model, options, size, phase, format, code } = params
   const skin = await skinFor(params, input)
@@ -59,7 +78,7 @@ export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
     try {
       const { pathname, searchParams } = new URL(req.url, 'http://localhost')
       if (req.method === 'GET' && pathname === '/health')
-        return json(res, 200, { ok: true, version: '4.5.0' })
+        return json(res, 200, { ok: true, version: '4.6.0' })
       if (token && req.headers.authorization !== 'Bearer ' + token) throw new ApiError('Unauthorized', 401)
       if (req.method === 'GET' && pathname === '/api/models') return json(res, 200, catalog)
       const match = /^\/api\/generate(?:\/([^/]+)(?:\/([^/]+)\/([^/]+))?)?\/?$/.exec(pathname)

@@ -35,7 +35,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `size` | 输出边长，单位 px。可选 `64`、`128`、`256`、`512`、`1024`、`2048`。`chibi` 默认 256，其余默认 512。 |
 | `format` | `PNG`、`GIF`、`APNG`。开启动画的 `chibi` 默认 GIF，其他情况用 PNG。 |
 | `phase` | 截取动画一帧时设 `format` 为 `PNG`。0 为开头，0.5 为中点，范围为 0 ≤ phase < 1。 |
-| `code` | MC1 分享码或含码的完整步骤。可单独覆盖皮肤、尺寸、格式和选项。 |
+| `code` | 8 位短码、MC1 分享码或含码的完整步骤。可单独覆盖皮肤、尺寸、格式和选项。 |
 | `options` | 下文的模型与背景字段。兼容 `generateOptions`、`backgroundOptions`。 |
 | `poseJson` | 仅限 `rig`。接收编辑器导出的 JSON 对象、JSON 字符串或 3D 分享码，最多 12,000 个字符。 |
 
@@ -358,3 +358,7 @@ render({"code": code, "skin": skin, "options": {"shape": "clear"}}, "transparent
 - **角色查不到**　404 表示需要检查角色名、站点或皮肤资源。502 表示上游服务或连接出了问题，可稍后重试。
 - **多张图片连续返回 503**　单进程每次只渲染一张。按顺序等待每次请求结束，或短暂退避后再请求。
 - **需要最新枚举**　调用 `GET /api/models` 获取模型、边长、动作和物品范围。校验规则见 [parameters.js](../parameters.js)，默认值见 [render.js](../renderer/render.js)。
+
+### 手持物角度
+
+左手用 `laItemX`、`laItemY`、`laItemZ`，右手用 `raItemX`、`raItemY`、`raItemZ`。每轴为 −180 到 180 的整数度数，默认 0。以掌心为支点，在所选握法基础上旋转。短码由 MCCAG 服务器解析，返回头仍提供可离线读取的 MC1 码。
