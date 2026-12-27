@@ -3,8 +3,17 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { api } from '../server.js'
-import { readCode } from '../renderer/share.js'
+import { readCode, shortToken } from '../renderer/share.js'
 import { skinFor } from '../skins.js'
+
+test('accept localized sharing instructions and distinguish legacy codes', () => {
+  const steps = '第一步：复制如下参数：5VPWN7VZ\n第二步：打开 mccag.cn 我的世界头像生成器网站。\n第三步：点击「分享参数」-「粘贴参数」会自动读取剪贴板并加载。'
+  assert.equal(shortToken(steps), '5VPWN7VZ')
+  assert.equal(shortToken('Step 1: 5vpwn7vz\r\nStep 2: Open mccag.cn.'), '5VPWN7VZ')
+  assert.equal(shortToken('5VPW-N7VZ'), '5VPWN7VZ')
+  assert.equal(shortToken('MC1QmRy6ZTk6o'), '')
+  assert.equal(shortToken('mccag.cn'), '')
+})
 
 test('render endpoints and share codes', async (t) => {
   const server = api({ token: '' }).listen(0, '127.0.0.1')

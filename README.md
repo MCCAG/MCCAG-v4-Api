@@ -35,7 +35,7 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 ### V4.6 变化
 
-支持 8 位短码和旧 MC1 码。只有短码会向 MCCAG 服务请求解析，输出仍提供完整 MC1 码。左右手分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md)。
+支持 8 位短码和旧 MC1 码。code 也可以直接传入包含参数的整段三步分享说明。只有短码会向 MCCAG 服务请求解析，输出仍提供完整 MC1 码。左右手分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md)。
 
 ### V4.5 变化
 

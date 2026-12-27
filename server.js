@@ -5,6 +5,7 @@ import { setItems } from './renderer/items.js'
 import { render } from './renderer/render.js'
 import { gif } from './renderer/export.js'
 import { apng } from './renderer/formats.js'
+import { shortToken } from './renderer/share.js'
 import { parameters, catalog, ApiError, check } from './parameters.js'
 import { skinFor, bounded } from './skins.js'
 import { readFile } from 'node:fs/promises'
@@ -15,8 +16,8 @@ const maxBody = 3 * 1024 * 1024
 
 export async function generate(input) {
   if (typeof input?.code === 'string') {
-    const token = input.code.trim().split(/\r?\n/).pop().trim().toUpperCase().replace(/^(.{4})[- ](.{4})$/, '$1$2')
-    if (/^[2-9A-HJ-NP-Z]{8}$/.test(token)) {
+    const token = shortToken(input.code)
+    if (token) {
       try {
         const r = await fetch('https://proxy.mccag.cn/?api=resolve', {
           method: 'POST', headers: { Origin: 'https://mccag.cn' }, body: JSON.stringify({ token }),
