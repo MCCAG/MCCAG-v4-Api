@@ -1,3 +1,5 @@
+import { ApiError, check } from './lib/validation.js'
+export { ApiError, check } from './lib/validation.js'
 import { models, defaults } from './renderer/render.js'
 import { readCode, makeCode, sizes } from './renderer/share.js'
 import { armorSlots, itemAngles, partScales } from './renderer/rig-options.js'
@@ -8,17 +10,20 @@ import { moves, stills } from './renderer/chibi.js'
 import { spritePoses } from './renderer/sprite.js'
 import { patterns } from './renderer/patterns.js'
 
-export const catalog = { models, sizes, moves, stills, spritePoses, patterns, firstItem, lastItem, armorSlots, itemAngles, partScales, views: presets.length }
-export class ApiError extends Error {
-  constructor(message, status = 400) {
-    super(message)
-    this.status = status
-  }
+export const catalog = {
+  models,
+  sizes,
+  moves,
+  stills,
+  spritePoses,
+  patterns,
+  firstItem,
+  lastItem,
+  armorSlots,
+  itemAngles,
+  partScales,
+  views: presets.length,
 }
-export function check(ok, field) {
-  if (!ok) throw new ApiError('Invalid ' + field)
-}
-
 function object(value) {
   if (value == null) return {}
   if (typeof value === 'string') value = JSON.parse(value)
@@ -67,7 +72,8 @@ function fieldValue(k, raw, example) {
     return raw === true || raw === 'true' || raw === '1'
   }
   check(typeof raw === 'string' && raw.length <= 96, k)
-  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor'].includes(k)) check(/^#[a-f\d]{6}$/i.test(raw), k)
+  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor'].includes(k))
+    check(/^#[a-f\d]{6}$/i.test(raw), k)
   if (k === 'caption') check(raw.length <= 24, k)
   return k === 'type' && raw === 'half' ? 'big-head' : raw
 }
@@ -103,7 +109,8 @@ export function parameters(input) {
     }
     for (const [key, value] of Object.entries(overrides)) {
       check(
-        Object.hasOwn(options, key) && !['image', 'imageAngle', 'waitText', 'legacyCaption', 'percentCaption'].includes(key),
+        Object.hasOwn(options, key) &&
+          !['image', 'imageAngle', 'waitText', 'legacyCaption', 'percentCaption'].includes(key),
         'option ' + key,
       )
       options[key] = fieldValue(key, value, options[key])
@@ -111,12 +118,18 @@ export function parameters(input) {
     if (model === 'side' && Object.hasOwn(overrides, 'facing')) options.mirror = false
     if (model === 'chibi') {
       if ('captionGap' in overrides || 'captionTop' in overrides) {
-        check(Number.isInteger(options.captionGap) && options.captionGap >= 0 && options.captionGap <= 50, 'captionGap')
+        check(
+          Number.isInteger(options.captionGap) && options.captionGap >= 0 && options.captionGap <= 50,
+          'captionGap',
+        )
         delete options.legacyCaption
         delete options.percentCaption
         options.captionY = 0
       } else if (Object.hasOwn(overrides, 'captionY')) {
-        check(Number.isInteger(options.captionY) && options.captionY >= -50 && options.captionY <= 150, 'captionY')
+        check(
+          Number.isInteger(options.captionY) && options.captionY >= -50 && options.captionY <= 150,
+          'captionY',
+        )
         options.captionTop = false
         delete options.legacyCaption
         options.percentCaption = true

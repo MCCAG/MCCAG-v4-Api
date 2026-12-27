@@ -1,38 +1,62 @@
 // Rebuild the vendored renderer from a sibling checkout of the V4 web editor.
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 
-const source = resolve(import.meta.dirname, process.argv[2] || '../MCCAG-v4')
+const verify = process.argv.includes('--check')
+const source = resolve(
+  import.meta.dirname,
+  process.argv.slice(2).find((arg) => arg !== '--check') || '../MCCAG-v4',
+)
+const differences = []
 const target = join(import.meta.dirname, 'renderer')
 const modules = [
+  'armor',
   'chibi',
   'chibi-frames',
   'export',
   'formats',
   'gifenc',
+  'headwear',
   'items',
   'legacy',
   'patterns',
   'render',
   'rig',
+  'rig-options',
   'rig-params',
   'share',
   'skin',
   'sprite',
 ]
-await mkdir(target, { recursive: true })
+async function sync(name, data) {
+  const file = join(target, name)
+  const expected = Buffer.from(data)
+  const current = await readFile(file).catch((error) => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (current?.equals(expected)) return
+  if (verify) differences.push(name)
+  else await writeFile(file, expected)
+}
+if (!verify) await mkdir(target, { recursive: true })
 for (const name of modules) {
   let code = await readFile(join(source, 'studio', name + '.js'), 'utf8')
-  if (name === 'skin' || name === 'legacy') {
+  code = code.replaceAll('\r\n', '\n')
+  if (name === 'skin') {
     code =
       "import { createCanvas } from '@napi-rs/canvas'\n" +
       code.replace(/document\.createElement\(['"]canvas['"]\)/g, 'createCanvas(1, 1)')
   }
   if (name === 'export') code = code.split('export function saveFile(')[0]
   if (/\bdocument\./.test(code)) throw Error('Browser dependency in ' + name)
-  await writeFile(join(target, name + '.js'), code)
+  await sync(name + '.js', code)
 }
-await copyFile(join(source, 'studio/gifenc.LICENSE.txt'), join(target, 'gifenc.LICENSE.txt'))
-for (const file of ['Default.png', 'Items.png']) {
-  await copyFile(join(source, 'Resources', file), join(target, file))
+await sync(
+  'gifenc.LICENSE.txt',
+  (await readFile(join(source, 'studio/gifenc.LICENSE.txt'), 'utf8')).replaceAll('\r\n', '\n'),
+)
+for (const file of ['Default.png', 'Items.png', 'Equipment.png', 'Equipment-NOTICE.txt']) {
+  const data = await readFile(join(source, 'Resources', file))
+  await sync(file, file.endsWith('.txt') ? data.toString().replaceAll('\r\n', '\n') : data)
 }
+if (differences.length) throw Error('Run npm run sync to update: ' + differences.join(', '))

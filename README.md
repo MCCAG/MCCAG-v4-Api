@@ -37,6 +37,8 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 支持 8 位短码和旧 MC1 码。code 也可以直接传入包含参数的整段三步分享说明。只有短码会向 MCCAG 服务请求解析，输出仍提供完整 MC1 码。左右手分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md)。
 
+3D 自定义支持分件搭配主题服装和头饰。例如 `{"model":"rig","options":{"helmet":"santa","chestplate":"fortune","boots":"diamond"}}`。装备图集按需加载，预设与分享码沿用主站的编号。详见[装备参数](docs/parameters.md#rig)和[素材说明](renderer/Equipment-NOTICE.txt)。
+
 ### V4.5 变化
 
 Q 版 GIF 通过 `captionTop` 选择文字上置或下置，通过 `captionGap` 设置 0–50 px 间距。小尺寸图片会限制间距以保留人物。旧版百分比分享码仍可读取。
@@ -352,7 +354,9 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 
 | 文件 | 职责 |
 | --- | --- |
-| [server.js](server.js) | HTTP 路由、令牌、请求体解析与图片响应 |
+| [server.js](server.js) | HTTP 路由、令牌、并发控制与图片响应 |
+| [request.js](lib/request.js) · [validation.js](lib/validation.js) | 请求体解析、参数检查与错误类型 |
+| [share.js](lib/share.js) · [generate.js](lib/generate.js) | 分享码解析、按需加载与渲染输出 |
 | [parameters.js](parameters.js) | 参数解析、分享码与模型选项校验 |
 | [skins.js](skins.js) | 皮肤来源、大小限制与 PNG 解码 |
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
@@ -361,11 +365,12 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 仓库已带可运行的渲染器。需要同步时，将前端仓库放在相邻目录，再运行以下命令。同步脚本会覆盖对应文件，请先保存本地更改。
 
 ```bash
-node sync-renderer.js ../MCCAG-v4
+npm run sync -- ../MCCAG-v4
+npm run check:renderer
 npm test
 ```
 
-脚本在复制时将浏览器 Canvas 换成 Node.js 实现，移除网页下载按钮的逻辑。不同平台的字体与抗锯齿效果可能略有差异。
+只需检查差异时单独运行 `npm run check:renderer`，此操作不会改写文件。脚本在复制时将浏览器 Canvas 换成 Node.js 实现，移除网页下载按钮的逻辑。不同平台的字体与抗锯齿效果可能略有差异。
 
 </details>
 

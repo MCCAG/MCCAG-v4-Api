@@ -9,7 +9,9 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/api.test.js test/profiles.test.js"
+    "sync": "node sync-renderer.js",
+    "check:renderer": "node sync-renderer.js --check",
+    "test": "node --test"
   },
   "dependencies": {
     "@napi-rs/canvas": "0.1.100"

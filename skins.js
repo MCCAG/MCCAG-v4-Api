@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { loadImage } from '@napi-rs/canvas'
 import { readSkin } from './renderer/skin.js'
-import { ApiError, check } from './parameters.js'
+import { ApiError, check, bounded } from './lib/validation.js'
+export { bounded } from './lib/validation.js'
 
 export const maxSkin = 2 * 1024 * 1024
-const sample = await readFile(new URL('./renderer/Default.png', import.meta.url))
+let sample
 const signature = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
 const hosts = (value) =>
   new Set(
@@ -15,17 +16,6 @@ const hosts = (value) =>
   )
 const csl = hosts(process.env.MCCAG_SKIN_SITES ?? 'littleskin.cn')
 const urls = hosts(process.env.MCCAG_IMAGE_HOSTS ?? 'textures.minecraft.net,minotar.net')
-
-export async function bounded(stream, max) {
-  const chunks = []
-  let n = 0
-  for await (const chunk of stream) {
-    n += chunk.length
-    if (n > max) throw new ApiError('Payload too large', 413)
-    chunks.push(chunk)
-  }
-  return Buffer.concat(chunks)
-}
 
 async function download(url, max = maxSkin) {
   try {
@@ -71,7 +61,7 @@ async function minecraftSkin(name) {
 async function bytes({ method, identity }, input) {
   switch (method) {
     case 'default':
-      return sample
+      return readFile(new URL('./renderer/Default.png', import.meta.url))
     case 'upload':
       if (typeof input.skin?.arrayBuffer === 'function') {
         check(input.skin.size <= maxSkin, 'skin size')
@@ -114,7 +104,15 @@ async function bytes({ method, identity }, input) {
   }
 }
 
-export async function skinFor(params, input) {
+// Only the bundled sample is retained. Never cache a visitor's uploaded skin or identity.
+export function skinFor(params, input) {
+  if (params.method !== 'default') return decodeSkin(params, input)
+  return (sample ??= decodeSkin(params, input).catch((error) => {
+    sample = undefined
+    throw error
+  }))
+}
+async function decodeSkin(params, input) {
   const data = await bytes(params, input)
   check(data.length >= 33 && data.length <= maxSkin && data.subarray(0, 16).equals(signature), 'PNG')
   const w = data.readUInt32BE(16),

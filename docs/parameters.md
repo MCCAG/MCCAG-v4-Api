@@ -245,7 +245,15 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 新增三个迷你预设。`6` 挥手，`7` 趴姿，`8` 坐姿。可在设置 `view` 后单独覆盖任一部位的缩放比例。
 
-`helmet`（头盔）、`chestplate`（胸甲）、`leggings`（护腿）、`boots`（靴子）均可独立选择 `none`（默认）、`leather`、`chainmail`、`iron`、`copper`、`gold`、`diamond` 或 `netherite`。头盔额外支持 `turtle`。例如 `{"view":7,"helmet":"gold","boots":"iron","headScale":140,"ambientColor":"#ddeaff"}`。
+`helmet`（头盔）、`chestplate`（胸甲）、`leggings`（护腿）、`boots`（靴子）可以独立设置。各部位默认 `none`，下表列出其余可用值。
+
+| 部位 | 款式 | 可用值 |
+| --- | --- | --- |
+| 全部 | 盔甲 | `leather`、`chainmail`、`iron`、`copper`、`gold`、`diamond`、`netherite` |
+| 全部 | 主题服装 | `santa`、`fortune`、`mage`、`royal`、`panda`、`sailor`、`space`、`bunny` |
+| 仅头部 | 海龟壳、草帽、南瓜帽、猫耳耳机、学士帽、驯鹿角、高礼帽 | `turtle`、`straw`、`pumpkin`、`headphones`、`graduate`、`reindeer`、`tophat` |
+
+例如 `{"view":7,"helmet":"santa","chestplate":"fortune","boots":"iron","headScale":140,"ambientColor":"#ddeaff"}`。要穿整套服装，将四个部位设为同一个主题值即可。
 
 | 选项 | 范围或默认值 | 说明 |
 | --- | --- | --- |
