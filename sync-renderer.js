@@ -27,6 +27,7 @@ const modules = [
   'rig-params',
   'share',
   'skin',
+  'skin-profile',
   'sprite',
   'wardrobe',
   'wardrobe-hats',

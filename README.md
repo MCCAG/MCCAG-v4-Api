@@ -88,6 +88,8 @@ Q 版 GIF 通过 `captionTop` 选择文字上置或下置，通过 `captionGap` 
 
 ## 🚀 快速开始
 
+[下载最新发行版](https://github.com/MCCAG/MCCAG-v4-Api/releases/latest) 中的 `MCCAG-v4-Api.zip` 或 `.tar.gz`。两个包内容一致，含渲染器、示例和依赖锁文件。解压后进入 `MCCAG-v4-Api/`，从 `npm ci` 开始即可。使用 Git 时则从克隆仓库开始。
+
 ### 1 · 启动一个本地实例
 
 准备 **Node.js 22 或更新版本** 和 npm。下面的命令在仓库根目录运行，示例使用 Bash。
@@ -140,7 +142,9 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | GET | `/api/models` | 模型、尺寸、动画、姿势、图案、物品范围，以及 `views`、`viewGroups`、`expressions`、`faceRanges`、`outfits`、`armorSlots` 和关节字段 |
 | GET / POST | `/api/generate` | 用查询参数或请求体生成图片 |
 | GET / POST | `/api/generate/{model}` | 在路径中指定模型 |
-| GET / POST | `/api/generate/{model}/{method}/{username}` | 沿用 V3 的玩家名路径 |
+| GET / POST | `/api/generate/{model}/{method}/{username}` | 沿用 V3 路径。各段分别进行一次 URL 编码 |
+
+**减少重复请求**　模型目录支持 `ETag`。下次请求 `GET /api/models` 时，用 `If-None-Match` 带回上次的标识。返回 `304` 时复用本地目录，无需解析空响应。启用鉴权时仍需携带令牌。生成的图片和错误响应不缓存。
 
 `POST` 支持 `application/json`、`multipart/form-data`、`application/x-www-form-urlencoded` 和 `image/png`。直接发送 PNG 时，把模型和选项放到路径或查询字符串。使用表单传入对象时，先将它序列化为 JSON 字符串。
 
@@ -152,7 +156,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | --- | --- | --- |
 | `default` | 无 | 使用 [Default.png](renderer/Default.png)，适合离线调用和复现示例 |
 | `mojang` | `username` | 玩家名或 UUID，经 Mojang 档案和纹理服务获取皮肤 |
-| `website` | `website`、`username` | CSL 皮肤站域名与角色名，域名不带协议 |
+| `website` | `website`、`username` | CSL 皮肤站域名与角色名，域名不带协议。纹理可为键名字符串或包含 `hash` 的对象 |
 | `upload` | `skin` | 上传文件、Base64 字符串或 PNG Data URL |
 | `url` | `skinUrl` | 读取受允许域名上的 HTTPS 图片 |
 
@@ -415,11 +419,11 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [test/api.test.js](test/api.test.js) · [test/looks.test.js](test/looks.test.js) | 请求、异常输入、表情、24 个视角与 12 套节日预设的还原检查 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核 V4.7.0 的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/0414cfe458f8485823562c753d8b30b9ccf1ffb9)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核 V4.7.0 的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/98e71044fb7f76f6e6e33d1813c46b15cb6957d9)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
 git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.7
-git -C ../MCCAG-web-4.7 checkout --detach 0414cfe458f8485823562c753d8b30b9ccf1ffb9
+git -C ../MCCAG-web-4.7 checkout --detach 98e71044fb7f76f6e6e33d1813c46b15cb6957d9
 npm run check:renderer -- ../MCCAG-web-4.7
 npm test
 ```

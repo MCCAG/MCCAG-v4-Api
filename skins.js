@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { loadImage } from '@napi-rs/canvas'
 import { readSkin } from './renderer/skin.js'
+import { textureId } from './renderer/skin-profile.js'
 import { ApiError, check, bounded } from './lib/validation.js'
 export { bounded } from './lib/validation.js'
 
@@ -78,10 +79,7 @@ async function bytes({ method, identity }, input) {
       const profile = await download(base + '/csl/' + encodeURIComponent(name) + '.json', 128 * 1024)
       let token
       try {
-        const skins = JSON.parse(profile.toString())?.skins || {}
-        token = Object.values(skins).find(
-          (id) => typeof id === 'string' && /^[a-zA-Z0-9_.-]{1,160}$/.test(id),
-        )
+        token = textureId(JSON.parse(profile.toString()))
       } catch {
         throw new ApiError('Invalid skin source response', 502)
       }
