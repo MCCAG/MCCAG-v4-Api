@@ -2,7 +2,15 @@ import { ApiError, check } from './lib/validation.js'
 export { ApiError, check } from './lib/validation.js'
 import { models, defaults } from './renderer/render.js'
 import { readCode, makeCode, sizes } from './renderer/share.js'
-import { armorSlots, itemAngles, partScales } from './renderer/rig-options.js'
+import {
+  armorSlots,
+  expressions,
+  faceRanges,
+  itemAngles,
+  outfits,
+  partScales,
+  viewGroups,
+} from './renderer/rig-options.js'
 import { presets, setView, joints } from './renderer/rig.js'
 import { readPose } from './renderer/rig-params.js'
 import { firstItem, lastItem } from './renderer/items.js'
@@ -20,9 +28,13 @@ export const catalog = {
   firstItem,
   lastItem,
   armorSlots,
+  outfits,
+  expressions,
+  faceRanges,
   itemAngles,
   partScales,
   views: presets.length,
+  viewGroups,
 }
 function object(value) {
   if (value == null) return {}
@@ -54,13 +66,18 @@ function fieldValue(k, raw, example) {
     return item
   }
   if (Object.hasOwn(armorSlots, k)) check(armorSlots[k].includes(raw), k)
+  if (k === 'expression') check(expressions.includes(raw), k)
   if (typeof example === 'number') {
     const value = Number(raw)
+    if (Object.hasOwn(faceRanges, k)) {
+      const [min, max] = faceRanges[k]
+      check(Number.isInteger(value) && value >= min && value <= max, k)
+    }
     if (itemAngles.includes(k)) check(Number.isInteger(value) && Math.abs(value) <= 180, k)
     if (partScales.includes(k)) check(Number.isInteger(value) && value >= 25 && value <= 200, k)
     check(
       (typeof raw === 'string' || typeof raw === 'number') &&
-        raw !== '' &&
+        (typeof raw !== 'string' || raw.trim() !== '') &&
         Number.isFinite(value) &&
         Math.abs(value) < 10000,
       k,
@@ -72,7 +89,7 @@ function fieldValue(k, raw, example) {
     return raw === true || raw === 'true' || raw === '1'
   }
   check(typeof raw === 'string' && raw.length <= 96, k)
-  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor'].includes(k))
+  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor', 'faceColor'].includes(k))
     check(/^#[a-f\d]{6}$/i.test(raw), k)
   if (k === 'caption') check(raw.length <= 24, k)
   return k === 'type' && raw === 'half' ? 'big-head' : raw
@@ -116,6 +133,9 @@ export function parameters(input) {
       options[key] = fieldValue(key, value, options[key])
     }
     if (model === 'side' && Object.hasOwn(overrides, 'facing')) options.mirror = false
+    // Picking a colour in the editor enables manual cover colour. Respect an explicit opt-out.
+    if (model === 'rig' && Object.hasOwn(overrides, 'faceColor') && !Object.hasOwn(overrides, 'faceManual'))
+      options.faceManual = true
     if (model === 'chibi') {
       if ('captionGap' in overrides || 'captionTop' in overrides) {
         check(

@@ -14,6 +14,7 @@ const modules = [
   'chibi',
   'chibi-frames',
   'export',
+  'expressions',
   'formats',
   'gifenc',
   'headwear',
@@ -27,6 +28,8 @@ const modules = [
   'share',
   'skin',
   'sprite',
+  'wardrobe',
+  'wardrobe-hats',
 ]
 async function sync(name, data) {
   const file = join(target, name)

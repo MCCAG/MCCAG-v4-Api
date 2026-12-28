@@ -27,7 +27,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.6.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.7.0' })
   const hand = await post({ model: 'rig', options: { laItemX: -180, raItemZ: 93 } })
   assert.equal(hand.status, 200)
   const handOptions = readCode(hand.headers.get('x-mccag-code')).options
@@ -72,7 +72,7 @@ test('render endpoints and share codes', async (t) => {
     for (const [key, value] of Object.entries(options)) assert.equal(decoded[key], value)
     assert.ok((await res.arrayBuffer()).byteLength > 320)
   }
-  for (const options of [{ boots: 'turtle' }, { helmet: 'invalid' }, { bodyScale: 24 }, { raScale: 201 }, { ambientColor: '#zzz' }, { view: 9 }])
+  for (const options of [{ boots: 'turtle' }, { helmet: 'invalid' }, { bodyScale: 24 }, { raScale: 201 }, { ambientColor: '#zzz' }, { view: 24 }])
     assert.equal((await post({ model: 'rig', options })).status, 400)
   assert.equal(readCode('MC1WsKTbm').options.connectedJoints, false)
   for (const format of ['GIF', 'APNG']) {
@@ -133,7 +133,7 @@ test('render endpoints and share codes', async (t) => {
     { model: 'bad' },
     { skin: 'bad PNG' },
     { code: 'MC10000' },
-    { model: 'rig', view: 9 },
+    { model: 'rig', view: -1 },
     { method: 'url', skinUrl: 'https://example.invalid/a.png' },
   ])
     assert.equal((await post(input)).status, 400)

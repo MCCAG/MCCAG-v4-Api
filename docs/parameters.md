@@ -1,8 +1,8 @@
-# MCCAG HTTP API V4.6.0 渲染参数手册
+# MCCAG HTTP API V4.7.0 渲染参数手册
 
 [返回 API 首页](../README.md) · [直接复制请求体](../examples/requests.json) · [Node.js 示例](../examples/render.mjs)
 
-此表对应本仓库的渲染器。使用网页 V4.7 生成的分享码时，先查[版本兼容范围](../README.md#compatibility)。短码和包含短码的分享步骤请传给 `code`，成功后可从 `X-MCCAG-Code` 取回完整 MC1 码。
+此表与网页 V4.7 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
 
 **从这里开始**　启动服务，在另一个终端运行以下命令。默认使用内置皮肤，输出 512 × 512 的半身像。
 
@@ -243,21 +243,67 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 | 视角 | `view` 编号 |
 | --- | --- |
-| 头像 | `0` 正面头像、`1` 侧转头像、`2` 俯视头像 |
-| 全身 | `3` 正面全身、`4` 侧转全身、`5` 坐姿全身（默认） |
-| 迷你 | `6` 迷你挥手、`7` 迷你趴姿、`8` 迷你坐姿 |
+| 经典 · 头像 | `0` 正面头像、`1` 侧转头像、`2` 俯视头像 |
+| 经典 · 全身 | `3` 正面全身、`4` 侧转全身、`5` 坐姿全身（默认） |
+| 经典 · 迷你 | `6` 迷你挥手、`7` 迷你趴姿、`8` 迷你坐姿 |
+| 动作 | `9` 挥手问好、`10` 向前跑、`11` 欢呼、`12` 敬礼、`13` 滑翔、`14` 单膝跪地 |
+| 迷你 | `15` 举高高、`16` 蹦蹦跳、`17` 捧脸、`18` 坐姿招手、`19` 鞠躬、`20` 求抱抱 |
+| 特写 | `21` 歪头、`22` 仰望、`23` 俯拍。均保留上半身 |
 
-这 9 个视角位于网页 V4.7 的「经典」分组。`GET /api/models` 返回的 `views` 是视角数量，编号从 `0` 开始。各部位还可单独缩放，配装示例见[迷你坐姿与圣诞套装](../README.md#santa)。
+`GET /api/models` 返回的 `views` 为 24。`viewGroups` 按经典、动作、迷你、特写的顺序列出四组编号区间，每组含起点、不含终点。例如 `[9,15]` 表示编号 9 至 14。选定视角会重设关节、位置与缩放，保留表情、装备和灯光。
+
+<a name="expressions"></a>
+
+### 面部表情
+
+`expression` 默认为 `none`，沿用皮肤原有的五官。其余 23 种表情如下。全部可用值见 `GET /api/models` 的 `expressions`。
+
+| 表情 | 可用值 |
+| --- | --- |
+| 眼神 | `classic` 平视、`bright` 亮眼、`glance` 侧看、`closed` 闭眼、`sleepy` 犯困、`blank` 发呆 |
+| 笑脸 | `smile` 眯眼笑、`wink` 眨眼、`laugh` 大笑、`grin` 露齿笑、`shy` 害羞 |
+| 情绪 | `sad` 委屈、`cry` 流泪、`mad` 生气、`wow` 惊讶、`love` 心动、`stars` 星星眼 |
+| 趣味 | `cat` 猫咪笑、`cool` 墨镜、`pout` 嘟嘴、`smug` 得意、`sweat` 冒汗、`dizzy` 晕乎乎 |
+
+| 字段 | 默认值 | 用法 |
+| --- | --- | --- |
+| `faceX`、`faceY` | `0` | 整数 −100 至 100。横向正数向右，纵向正数向下。0 表示原始锚点。 |
+| `faceScale` | `100` | 整数 55 至 125，单位为百分比。 |
+| `faceCover` | `true` | 用遮盖色盖住原有五官，再绘制新表情。 |
+| `faceManual` | `false` | 默认从皮肤自动取色，设为 `true` 使用指定颜色。 |
+| `faceColor` | `#ffe1c4` | 格式 `#RRGGBB`。直接指定颜色时自动启用手动取色，显式传 `faceManual: false` 可恢复自动取色。 |
+
+下面的例子给角色配上赤狐铃耳和草莓奶油上衣，用「捧脸」姿势眨眼。
+
+```json
+{
+  "model": "rig",
+  "size": 512,
+  "options": {
+    "view": 17, "expression": "wink",
+    "faceX": 4, "faceY": -6, "faceScale": 95,
+    "helmet": "fox", "chestplate": "berry", "leggings": "berry", "boots": "berry"
+  }
+}
+```
+
+<a name="outfits"></a>
+
+### 盔甲与服饰
 
 `helmet`（头盔）、`chestplate`（胸甲）、`leggings`（护腿）、`boots`（靴子）可以独立设置。各部位默认 `none`，下表列出其余可用值。
 
 | 部位 | 款式 | 可用值 |
 | --- | --- | --- |
 | 全部 | 盔甲 | `leather`、`chainmail`、`iron`、`copper`、`gold`、`diamond`、`netherite` |
-| 全部 | 主题服装 | `santa`、`fortune`、`mage`、`royal`、`panda`、`sailor`、`space`、`bunny` |
+| 全部 | 经典主题服装 | `santa` 圣诞、`fortune` 财神、`mage` 魔法师、`royal` 皇家、`panda` 熊猫、`sailor` 海军、`space` 宇航员、`bunny` 白兔 |
+| 全部 | V4.7 新服饰 | `lion` 醒狮贺岁、`jade` 青龙游云、`fox` 赤狐祭典、`neon` 霓虹猫猫、`berry` 草莓奶油、`dino` 恐龙连帽 |
+| 全部 | V4.7 新服饰 | `penguin` 极地企鹅、`bee` 蜜蜂花园、`detective` 格纹侦探、`pilot` 蒸汽飞行、`sakura` 樱花和风、`cosmos` 星月占星 |
 | 仅头部 | 海龟壳、草帽、南瓜帽、猫耳耳机、学士帽、驯鹿角、高礼帽 | `turtle`、`straw`、`pumpkin`、`headphones`、`graduate`、`reindeer`、`tophat` |
 
 例如 `{"view":7,"helmet":"santa","chestplate":"fortune","boots":"iron","headScale":140,"ambientColor":"#ddeaff"}`。要穿整套服装，将四个部位设为同一个主题值即可。
+
+### 关节、物品与灯光
 
 | 选项 | 范围或默认值 | 说明 |
 | --- | --- | --- |
@@ -266,6 +312,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `laScale`、`raScale`、`llScale`、`rlScale` | 25–200，默认 100 | 左臂、右臂、左腿、右腿的比例，单位为 %。 |
 | `ambientColor` | `#ffffff` | 环境光颜色。`lightColor` 单独控制阳光颜色。 |
 | `onlyHead` | 布尔值，随预设变化 | 仅绘制头部。 |
+| `portrait` | 视角 21–23 默认开启 | 以头和上半身取景。要显示身体，请保留 `onlyHead: false`。 |
 | `model`、`head`、`body` | `[X,Y,Z]` | 整体、头部和躯干姿态。三个值为整数角度，各轴 −180° 至 180°。 |
 | `la`、`ra`、`ll`、`rl` | `[X,Y,Z,弯曲]` | 依次是左臂、右臂、左腿、右腿。第四项控制肘或膝，范围 0° 至 155°。 |
 | `dx`、`dy` | −70 至 70，默认 0 | 以画布边长的百分比平移，正值向右、向下。 |
@@ -371,4 +418,4 @@ render({"code": code, "skin": skin, "options": {"shape": "clear"}}, "transparent
 - **静态姿势返回 400**　如果分享码里保存的是 GIF，改成静态时也要把顶层 `format` 改成 `PNG`。
 - **角色查不到**　404 表示需要检查角色名、站点或皮肤资源。502 表示上游服务或连接出了问题，可稍后重试。
 - **多张图片连续返回 503**　单进程每次只渲染一张。按顺序等待每次请求结束，或短暂退避后再请求。
-- **需要最新枚举**　调用 `GET /api/models` 获取模型、边长、动作和物品范围。校验规则见 [parameters.js](../parameters.js)，默认值见 [render.js](../renderer/render.js)。
+- **需要最新枚举**　调用 `GET /api/models` 获取模型、边长、动作、物品范围、`viewGroups`、`expressions`、`faceRanges`、`outfits` 和 `armorSlots`。校验规则见 [parameters.js](../parameters.js)，默认值见 [render.js](../renderer/render.js)。

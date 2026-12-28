@@ -1,3 +1,4 @@
+import { withExpression } from './expressions.js'
 import { headwear } from './headwear.js'
 import { armorLayers } from './armor.js'
 import { partScales } from './rig-options.js'
@@ -15,6 +16,22 @@ export const presets = [
   [false, -7, -4],
   [false, 28, -14],
   [false, -32, -11],
+  // Six full-body poses, six miniatures and three portraits. Keep the original IDs.
+  [false, -23, -6],
+  [false, 33, -10],
+  [false, -18, -12],
+  [false, 13, -6],
+  [false, -33, -15],
+  [false, 28, -13],
+  [false, 8, -6],
+  [false, -15, -7],
+  [false, 13, -4],
+  [false, 26, -16],
+  [false, -24, -3],
+  [false, 16, -6],
+  [false, -24, -8],
+  [false, 24, 8],
+  [false, -22, -37],
 ]
 export const joints = ['model', 'head', 'body', 'la', 'ra', 'll', 'rl']
 export function setView(options, index) {
@@ -22,6 +39,7 @@ export function setView(options, index) {
   Object.assign(options, {
     view: index,
     onlyHead: head,
+    portrait: false,
     scale: 100,
     dx: 0,
     dy: 0,
@@ -34,7 +52,7 @@ export function setView(options, index) {
     rl: [0, 0, 0, 0],
   })
   for (const key of partScales) options[key] = 100
-  if (index >= 6) {
+  if (index >= 6 && index <= 8) {
     // Miniatures use only ordinary editable transforms, including the neck and hip pivots.
     Object.assign(options, {
       headScale: 160,
@@ -56,6 +74,7 @@ export function setView(options, index) {
       })
     if (index === 7)
       Object.assign(options, {
+        scale: 96,
         headScale: 131,
         bodyScale: 64,
         laScale: 75,
@@ -96,8 +115,150 @@ export function setView(options, index) {
       rl: [88, -7, 0, 0],
     })
   }
+  if (index >= 9) {
+    const pose = extra[index - 9]
+    for (const [part, v] of Object.entries(pose)) {
+      if (part === 'mini') {
+        for (const [i, key] of partScales.entries()) options[key] = v[i]
+      } else options[part] = Array.isArray(v) ? v.slice() : v
+    }
+  }
   return options
 }
+// The presets are editable joint transformations. No pose bakes in clothing or a face.
+const extra = [
+  {
+    head: [-3, 19, -9],
+    body: [2, 0, -3],
+    la: [17, 7, -137, 37],
+    ra: [-12, 3, 11, 17],
+    ll: [4, 4, -6, 3],
+    rl: [-16, -7, 6, 51],
+  },
+  {
+    head: [-2, -14, 6],
+    body: [-10, 0, -3],
+    la: [-45, 4, -15, 32],
+    ra: [21, -2, 18, 61],
+    ll: [51, 0, -3, 19],
+    rl: [-28, 0, 3, 62],
+  },
+  {
+    head: [4, 12, 10],
+    body: [-4, 6, 5],
+    la: [22, 14, -127, 10],
+    ra: [7, -10, 131, 15],
+    ll: [9, 9, -23, 58],
+    rl: [-12, 0, 15, 74],
+  },
+  {
+    head: [-2, -7, 3],
+    body: [-3, 0, 2],
+    la: [-15, 0, -7, 24],
+    ra: [51, -45, 58, 112],
+    ll: [3, 6, -4, 0],
+    rl: [-15, -4, 7, 12],
+    raScale: 109,
+  },
+  {
+    head: [4, 22, -10],
+    body: [-12, 0, 5],
+    la: [25, 0, -82, 5],
+    ra: [6, 8, 96, 15],
+    ll: [-19, 8, -17, 77],
+    rl: [13, -5, 7, 9],
+  },
+  {
+    head: [-3, -12, -7],
+    body: [-9, -8, -2],
+    la: [32, 4, -12, 18],
+    ra: [9, 13, 11, 52],
+    ll: [88, 18, -8, 86],
+    rl: [-4, -8, 4, 86],
+  },
+  {
+    mini: [143, 52, 86, 86, 46, 46],
+    head: [-6, 0, 4],
+    body: [3, 0, 1],
+    la: [106, 62, 24, 61],
+    ra: [106, -62, -24, 61],
+    ll: [7, 4, -9, 3],
+    rl: [4, -4, 9, 5],
+  },
+  {
+    mini: [148, 54, 65, 65, 52, 52],
+    head: [-8, 4, 11],
+    body: [-4, 0, -7],
+    la: [-4, 0, -84, 29],
+    ra: [6, 0, 91, 27],
+    ll: [25, 0, -23, 9],
+    rl: [-27, 0, 19, 59],
+    model: [-7, -15, -11],
+  },
+  {
+    mini: [143, 52, 92, 92, 46, 46],
+    head: [0, -8, 5],
+    body: [3, 0, -4],
+    la: [55, 13, -24, 86],
+    ra: [55, -13, 24, 86],
+    ll: [5, 4, -6, 0],
+    rl: [5, -4, 6, 0],
+    model: [-4, 13, 1],
+  },
+  {
+    mini: [140, 58, 84, 63, 50, 50],
+    head: [-7, -16, -9],
+    body: [4, 0, -4],
+    la: [0, 85, -96, 42],
+    ra: [-18, 0, 11, 30],
+    ll: [83, 19, -4, 5],
+    rl: [89, -18, 5, 1],
+  },
+  {
+    mini: [136, 62, 57, 57, 57, 57],
+    head: [-2, 3, 5],
+    body: [-27, 0, 0],
+    la: [32, 0, -7, 21],
+    ra: [32, 0, 7, 21],
+    ll: [-3, 4, -3, 7],
+    rl: [-4, -4, 3, 5],
+    model: [-3, -24, 1],
+  },
+  {
+    mini: [147, 52, 76, 76, 44, 44],
+    head: [1, -4, 6],
+    body: [3, 0, 0],
+    la: [38, 17, -54, 18],
+    ra: [38, -17, 54, 18],
+    ll: [19, 8, -10, 15],
+    rl: [13, -8, 9, 11],
+    model: [-6, 16, -2],
+  },
+  {
+    portrait: true,
+    headScale: 113,
+    head: [3, 13, -14],
+    body: [1, 4, 1],
+    la: [62, 32, -19, 86],
+    ra: [-7, 5, 8, 16],
+  },
+  {
+    portrait: true,
+    headScale: 112,
+    head: [9, -13, 7],
+    body: [3, 0, -2],
+    la: [-3, 8, -10, 15],
+    ra: [28, -6, 15, 92],
+  },
+  {
+    portrait: true,
+    headScale: 107,
+    head: [10, 13, 6],
+    body: [-4, 0, -4],
+    la: [59, 16, 4, 38],
+    ra: [55, 32, 12, 90],
+  },
+]
 const rad = Math.PI / 180
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const diff = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -211,6 +372,10 @@ function cuboid(surface) {
   surface('bottom', [-1, 1, 1], [1, 1, 1], [-1, 1, -1])
 }
 function geometry(parts, o) {
+  if (o.expression && o.expression !== 'none') {
+    const front = parts.head.front
+    parts = { ...parts, head: { ...parts.head, front: withExpression(front, o) } }
+  }
   const surfaces = []
   function plane(p, u, v, texture, uv = [0, 0, 1, 1], outer = false) {
     const U = diff(u, p),
@@ -316,7 +481,10 @@ function geometry(parts, o) {
     const point = (xyz) => local(xyz.map((value, i) => (value * size[i]) / 2))
     cuboid((_, start, right, down) => plane(point(start), point(right), point(down), texture))
   }
-  if (o.onlyHead) return surfaces
+  if (o.onlyHead) return { surfaces }
+  // Frame the headwear and torso before adding limbs. Changing a held item should
+  // not move a face around in a portrait or cause the camera to follow the feet.
+  const portrait = o.portrait && portraitFrame(bounds(surfaces), torso([0, -3 * body, 0]), body)
   box(scaled(torso, body), [0, -6, 0], [8, 12, 4], 'body')
   for (const id of ['ra', 'la', 'rl', 'll']) {
     const arm = id[1] === 'a',
@@ -360,8 +528,23 @@ function geometry(parts, o) {
     const at = (p) => handle(mul(p, unit))
     for (const [p, u, v, tex] of itemMesh(img)) plane(at(p), at(u), at(v), img, tex)
   }
-  return surfaces
+  return { surfaces, portrait }
 }
+
+function portraitFrame([left, top, right, bottom], [chestX, chestY], body) {
+  const mid = (left + right) / 2
+  const x = mid * 0.57 + chestX * 0.43
+  // Leave space above tall hats and either side of wide ones. Always include
+  // some shoulder and chest, even in a steep overhead shot.
+  const span = Math.max(
+    (chestY - top) / 0.94,
+    (right - left + 2 * Math.abs(x - mid)) / 0.91,
+    bottom - top + 6 * body,
+    18.75 * body,
+  )
+  return { x, y: top + 0.435 * span, span }
+}
+
 function bounds(surfaces) {
   let x1 = Infinity,
     y1 = Infinity,
@@ -455,15 +638,17 @@ function raster(surfaces, size, camera, light, shadow, soft) {
   return buffer || depth
 }
 export function renderRig(parts, o, size, quick = false) {
-  const surfaces = geometry(parts, o)
+  const { surfaces, portrait } = geometry(parts, o)
   const [l, t, r, b] = bounds(surfaces)
   // When the head is the whole scene, fitting the bounds would cancel its own scale.
   const fit = o.onlyHead ? 0.8 * ((o.headScale ?? 100) / 100) : 0.885
-  const scale = (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
+  const scale = portrait
+    ? (size * o.scale) / 100 / portrait.span
+    : (size * fit * o.scale) / 100 / Math.max(r - l, b - t)
   const camera = {
     scale,
-    x0: size * (0.5 + o.dx / 100) - (scale * (l + r)) / 2,
-    y0: size * (0.5 + o.dy / 100) - (scale * (b + t)) / 2,
+    x0: size * (0.5 + o.dx / 100) - scale * (portrait ? portrait.x : (l + r) / 2),
+    y0: size * (0.5 + o.dy / 100) - scale * (portrait ? portrait.y : (b + t) / 2),
   }
   const az = o.sun * rad,
     el = o.elevation * rad
