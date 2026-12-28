@@ -12,7 +12,7 @@ _Minecraft Cute Avatar Generator API_<br>
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
 
-**[🚀 快速开始](#quick-start)**　·　[接口文档](#endpoints)　·　[参数全表](docs/parameters.md)　·　[示例代码](#recipes)　·　[部署与配置](#deploy)　·　[从 V3 迁移](#migration)
+**[🚀 快速开始](#quick-start)**　·　[版本兼容](#compatibility)　·　[接口文档](#endpoints)　·　[参数全表](docs/parameters.md)　·　[示例代码](#recipes)　·　[部署与配置](#deploy)　·　[从 V3 迁移](#migration)
 
 </div>
 
@@ -29,13 +29,28 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 </div>
 
-这三张图均由本仓库的渲染器生成。把任一短码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以直接用下面的命令复现第二张图。
+这三张图均由本仓库的渲染器生成。把任一 MC1 码粘贴进 [mccag.cn](https://mccag.cn/) 的「分享参数」，即可继续编辑。也可以用[快速开始](#quick-start)中的命令复现第二张图。
 
-<a name="quick-start"></a>
+<a name="compatibility"></a>
+
+## 与网页编辑器 V4.7 配合使用
+
+本仓库的 HTTP API 版本为 **4.6.0**。接入其他实例时，先查看 `GET /health` 的版本，再用 `GET /api/models` 查询该实例的 `views` 和 `armorSlots`。
+
+| 需要的效果 | API V4.6.0 的用法 |
+| --- | --- |
+| 经典视角、迷你挥手、趴姿或坐姿 | `view` 取 `0–8`，见[视角编号](docs/parameters.md#rig) |
+| 圣诞套装或分件穿搭 | 支持 8 套主题服装、7 种盔甲和独立头饰，见[圣诞套装示例](#santa) |
+| 网页新增的 15 个视角、12 套特色服饰或 23 种像素表情 | 请在[网页编辑器](https://mccag.cn/)打开并导出。包含这些设置的分享码（如当前的「圣诞限定预设」）在本版 API 会返回 `400` |
+
+8 位短码通过 MCCAG 服务解析成完整的 MC1 码，再由本机渲染。短码和长码支持的造型范围相同。可以把短码、MC1 码或整段分享步骤传给 `code`。成功后，`X-MCCAG-Code` 响应头始终提供完整码。
+
+<details>
+<summary><b>查看 API 历史更新</b></summary>
 
 ### V4.6 变化
 
-支持 8 位短码和旧 MC1 码。code 也可以直接传入包含参数的整段三步分享说明。只有短码会向 MCCAG 服务请求解析，输出仍提供完整 MC1 码。左右手分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md)。
+新增短码解析和整段分享说明识别。左右手持物分别支持 X、Y、Z 轴旋转，详见[参数表](docs/parameters.md#rig)。
 
 3D 自定义支持分件搭配主题服装和头饰。例如 `{"model":"rig","options":{"helmet":"santa","chestplate":"fortune","boots":"diamond"}}`。装备图集按需加载，预设与分享码沿用主站的编号。详见[装备参数](docs/parameters.md#rig)和[素材说明](renderer/Equipment-NOTICE.txt)。
 
@@ -66,6 +81,10 @@ Q 版 GIF 通过 `captionTop` 选择文字上置或下置，通过 `captionGap` 
 | `rig` | `voxelLayer` 默认开启，仍按旧版分享码原有设置还原。 |
 | `mojang` | 读取官方档案和皮肤纹理。找不到玩家或没有皮肤时返回 HTTP 404，上游异常返回 502。 |
 
+</details>
+
+<a name="quick-start"></a>
+
 ## 🚀 快速开始
 
 ### 1 · 启动一个本地实例
@@ -92,7 +111,20 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.5.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.6.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+
+<a name="santa"></a>
+
+### 3 · 给迷你坐姿穿上圣诞套装
+
+`view: 8` 选择迷你坐姿。下方请求用内置皮肤生成 512 × 512 的 PNG。只想戴圣诞帽时，在 `options` 中保留 `view` 和 `helmet` 即可。
+
+```bash
+curl -fsS http://127.0.0.1:3000/api/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"rig","options":{"view":8,"helmet":"santa","chestplate":"santa","leggings":"santa","boots":"santa"}}' \
+  -o santa.png
+```
 
 > [!NOTE]
 > 文中的 `127.0.0.1:3000` 指你自己启动的服务。使用其他运营者提供的实例时，请先确认其地址、版本、令牌与使用限制。官网编辑器的域名不能直接当作 API 地址。
@@ -104,7 +136,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | 方法 | 路径 | 返回内容 |
 | --- | --- | --- |
 | GET | `/health` | 运行状态和版本，始终免令牌 |
-| GET | `/api/models` | 支持的模型、尺寸、动画、姿势、图案与物品编号范围 |
+| GET | `/api/models` | 模型、尺寸、动画、姿势、图案、物品编号范围，以及视角数量、分件装备与关节字段 |
 | GET / POST | `/api/generate` | 用查询参数或请求体生成图片 |
 | GET / POST | `/api/generate/{model}` | 在路径中指定模型 |
 | GET / POST | `/api/generate/{model}/{method}/{username}` | 沿用 V3 的玩家名路径 |
@@ -165,7 +197,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `phase` | number | 动画截帧位置，取值从 0 到小于 1。配合 `format: "PNG"` 使用 |
 | `code` | string | 8 位短码、MC1 分享码或完整分享步骤 |
 | `options` | object | 模型、姿势、背景等选项。也接受 `generateOptions` 和 `backgroundOptions` |
-| `poseJson` | object / string | 仅用于 `rig`，接收网页「参数化调节」导出的姿势 JSON |
+| `poseJson` | object / string | 仅用于 `rig`，接收兼容的姿势 JSON 或 3D MC1 完整码。8 位短码请用 `code` |
 
 **参数覆盖顺序**　先从分享码或模型默认值开始。`poseJson` 可替换 3D 设置，然后依次合并 `generateOptions`、`backgroundOptions`、`options` 和顶层同名选项，后者优先。分享码中的模型优先于请求的模型名。只想换皮肤时，可同时传入 `code` 与 `skin`。
 
@@ -330,12 +362,12 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 
 | 状态 | 排查方向 |
 | --- | --- |
-| `400` | 检查模型大小写、分享码、尺寸、PNG 结构和远程来源域名 |
+| `400` | 检查模型名、尺寸、PNG 结构和远程来源域名。网页能打开而 API 报错的分享码，先核对[版本兼容范围](#compatibility) |
 | `401` | 核对 Bearer 前缀、空格和服务端令牌 |
-| `404 / 405` | 核对路径、请求方法，以及皮肤源上是否存在该角色 |
+| `404 / 405` | `Unknown share code` 表示未找到短码。其他情况请核对路径、请求方法和角色名 |
 | `413 / 415` | 减小请求体，检查请求的 Content-Type |
 | `502` | 检查服务端到皮肤源的网络、超时或重定向 |
-| `503` | 单个进程一次处理一项渲染任务。稍后重试或分散到多个实例 |
+| `503` | `Renderer busy` 时按 `Retry-After` 重试。`Share service unavailable` 表示短码解析服务暂不可用，如有完整 MC1 码可直接提交 |
 | `500` | 先用内置皮肤复现，检查服务日志、Canvas 依赖和字体 |
 
 <a name="migration"></a>
@@ -362,15 +394,16 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [test/api.test.js](test/api.test.js) | 请求、图片、分享码还原和异常输入检查 |
 
-仓库已带可运行的渲染器。需要同步时，将前端仓库放在相邻目录，再运行以下命令。同步脚本会覆盖对应文件，请先保存本地更改。
+仓库已带可运行的渲染器，启动服务无需同步。要核对 API V4.6.0 的来源，可将[对应的网页版本](https://github.com/MCCAG/MCCAG-v4/tree/cd51cc2e4e51d71a989fd3d63fca94abc0a9e1b3)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
-npm run sync -- ../MCCAG-v4
-npm run check:renderer
+git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.6
+git -C ../MCCAG-web-4.6 checkout --detach cd51cc2e4e51d71a989fd3d63fca94abc0a9e1b3
+npm run check:renderer -- ../MCCAG-web-4.6
 npm test
 ```
 
-只需检查差异时单独运行 `npm run check:renderer`，此操作不会改写文件。脚本在复制时将浏览器 Canvas 换成 Node.js 实现，移除网页下载按钮的逻辑。不同平台的字体与抗锯齿效果可能略有差异。
+确需重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.6`。脚本会覆盖对应文件，并将浏览器 Canvas 换成 Node.js 实现。网页 V4.7 另有表情和服饰模块，当前[同步脚本](sync-renderer.js)未包含这些依赖。请使用上面核对过的版本，避免生成缺少模块的渲染器。
 
 </details>
 

@@ -1,6 +1,8 @@
-# MCCAG V4.2 渲染参数手册
+# MCCAG HTTP API V4.6.0 渲染参数手册
 
 [返回 API 首页](../README.md) · [直接复制请求体](../examples/requests.json) · [Node.js 示例](../examples/render.mjs)
+
+此表对应本仓库的渲染器。使用网页 V4.7 生成的分享码时，先查[版本兼容范围](../README.md#compatibility)。短码和包含短码的分享步骤请传给 `code`，成功后可从 `X-MCCAG-Code` 取回完整 MC1 码。
 
 **从这里开始**　启动服务，在另一个终端运行以下命令。默认使用内置皮肤，输出 512 × 512 的半身像。
 
@@ -37,7 +39,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `phase` | 截取动画一帧时设 `format` 为 `PNG`。0 为开头，0.5 为中点，范围为 0 ≤ phase < 1。 |
 | `code` | 8 位短码、MC1 分享码或含码的完整步骤。可单独覆盖皮肤、尺寸、格式和选项。 |
 | `options` | 下文的模型与背景字段。兼容 `generateOptions`、`backgroundOptions`。 |
-| `poseJson` | 仅限 `rig`。接收编辑器导出的 JSON 对象、JSON 字符串或 3D 分享码，最多 12,000 个字符。 |
+| `poseJson` | 仅限 `rig`。接收兼容的姿势对象、JSON 字符串或 3D MC1 完整码，最多 12,000 个字符。 |
 
 - **皮肤来源**　省略 `method` 时按 `skin`、`skinUrl`、`username`、分享码身份、内置皮肤的顺序选择。角色名搭配 `website` 时查询皮肤站。分享码不会嵌入上传文件，想保留造型并使用示例皮肤可传 `"method":"default"`。
 - **覆盖顺序**　分享码决定模型和初始设置。`poseJson` 替换 3D 设置。之后依次应用 `generateOptions`、`backgroundOptions`、`options` 和顶层同名字段，靠后的值优先。3D 的整体旋转需写入 `options.model`，顶层 `model` 留给模型 ID。
@@ -239,11 +241,13 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 `view` 先应用预设，然后再应用传入的旋转、平移和缩放。只想保留导入的姿势时省略 `view`。坐姿预设已有弯曲角度，指定某一关节时请传完整数组。
 
-| 0 | 1 | 2 | 3 | 4 | 5（默认） |
-| --- | --- | --- | --- | --- | --- |
-| 正面头像 | 侧转头像 | 俯视头像 | 正面全身 | 侧转全身 | 坐姿全身 |
+| 视角 | `view` 编号 |
+| --- | --- |
+| 头像 | `0` 正面头像、`1` 侧转头像、`2` 俯视头像 |
+| 全身 | `3` 正面全身、`4` 侧转全身、`5` 坐姿全身（默认） |
+| 迷你 | `6` 迷你挥手、`7` 迷你趴姿、`8` 迷你坐姿 |
 
-新增三个迷你预设。`6` 挥手，`7` 趴姿，`8` 坐姿。可在设置 `view` 后单独覆盖任一部位的缩放比例。
+这 9 个视角位于网页 V4.7 的「经典」分组。`GET /api/models` 返回的 `views` 是视角数量，编号从 `0` 开始。各部位还可单独缩放，配装示例见[迷你坐姿与圣诞套装](../README.md#santa)。
 
 `helmet`（头盔）、`chestplate`（胸甲）、`leggings`（护腿）、`boots`（靴子）可以独立设置。各部位默认 `none`，下表列出其余可用值。
 
@@ -269,10 +273,12 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `laItem`、`raItem` | `none` 或 639–1304 | 左右手的物品编号。默认空手，编号与编辑器一致。 |
 | `laItemScale`、`raItemScale` | 25–200，默认 100 | 两件物品独立缩放，单位为 %。 |
 | `laGrip`、`raGrip` | `false` | 切换各自的握法。 |
+| `laItemX`、`laItemY`、`laItemZ` | −180° 至 180°，默认 0° | 左手物品以掌心为支点，在所选握法上逐轴旋转，取整数度数。 |
+| `raItemX`、`raItemY`、`raItemZ` | −180° 至 180°，默认 0° | 右手物品独立旋转，取整数度数。 |
 | `laVisible`、`raVisible` | `true` | 控制左右手持物的可见性，保留物品编号。 |
 | `sun`、`elevation` | 默认 −13°、42° | 水平光照角度 −180° 至 180°，仰角 −90° 至 90°。 |
 | `ambient`、`light` | 默认 67、46 | 环境光与主光强度，均为 0–130。 |
-| `lightColor` | `#ffffff` | 主光颜色。 |
+| `ambientColor`、`lightColor` | 均为 `#ffffff` | 环境光与阳光的颜色，可分别设置。 |
 | `shadows` | `true` | 计算模型表面的投影。 |
 | `floor`、`floorColor` | `true`、`#171f43` | 地面阴影开关与颜色，头像模式不绘制地面阴影。 |
 | `quality` | 0、1、2 | 低、中、高采样质量，默认 1。`size` 决定最终边长。 |
@@ -366,7 +372,3 @@ render({"code": code, "skin": skin, "options": {"shape": "clear"}}, "transparent
 - **角色查不到**　404 表示需要检查角色名、站点或皮肤资源。502 表示上游服务或连接出了问题，可稍后重试。
 - **多张图片连续返回 503**　单进程每次只渲染一张。按顺序等待每次请求结束，或短暂退避后再请求。
 - **需要最新枚举**　调用 `GET /api/models` 获取模型、边长、动作和物品范围。校验规则见 [parameters.js](../parameters.js)，默认值见 [render.js](../renderer/render.js)。
-
-### 手持物角度
-
-左手用 `laItemX`、`laItemY`、`laItemZ`，右手用 `raItemX`、`raItemY`、`raItemZ`。每轴为 −180 到 180 的整数度数，默认 0。以掌心为支点，在所选握法基础上旋转。短码由 MCCAG 服务器解析，返回头仍提供可离线读取的 MC1 码。
