@@ -1,5 +1,4 @@
 import { ApiError, check } from './lib/validation.js'
-export { ApiError, check } from './lib/validation.js'
 import { models, defaults } from './renderer/render.js'
 import { readCode, makeCode, sizes } from './renderer/share.js'
 import {
@@ -43,6 +42,14 @@ function object(value) {
   return value
 }
 
+// Query/form values arrive as strings. JSON values must be scalars before coercion.
+function numeric(raw, key) {
+  check(typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== ''), key)
+  const number = Number(raw)
+  check(Number.isFinite(number), key)
+  return number
+}
+
 function fieldValue(k, raw, example) {
   if (k === 'colors') {
     const colors = typeof raw === 'string' ? JSON.parse(raw) : raw
@@ -61,27 +68,21 @@ function fieldValue(k, raw, example) {
   }
   if (k === 'laItem' || k === 'raItem') {
     if (raw === 'none') return raw
-    const item = Number(raw)
+    const item = numeric(raw, k)
     check(Number.isInteger(item) && item >= firstItem && item <= lastItem, k)
     return item
   }
   if (Object.hasOwn(armorSlots, k)) check(armorSlots[k].includes(raw), k)
   if (k === 'expression') check(expressions.includes(raw), k)
   if (typeof example === 'number') {
-    const value = Number(raw)
+    const value = numeric(raw, k)
     if (Object.hasOwn(faceRanges, k)) {
       const [min, max] = faceRanges[k]
       check(Number.isInteger(value) && value >= min && value <= max, k)
     }
     if (itemAngles.includes(k)) check(Number.isInteger(value) && Math.abs(value) <= 180, k)
     if (partScales.includes(k)) check(Number.isInteger(value) && value >= 25 && value <= 200, k)
-    check(
-      (typeof raw === 'string' || typeof raw === 'number') &&
-        (typeof raw !== 'string' || raw.trim() !== '') &&
-        Number.isFinite(value) &&
-        Math.abs(value) < 10000,
-      k,
-    )
+    check(Math.abs(value) < 10000, k)
     return value
   }
   if (typeof example === 'boolean') {
@@ -95,12 +96,30 @@ function fieldValue(k, raw, example) {
   return k === 'type' && raw === 'half' ? 'big-head' : raw
 }
 
+function skinSource(input, shared) {
+  let method = input.method
+  if (method == null) {
+    if (input.skin) method = 'upload'
+    else if (input.skinUrl) method = 'url'
+    else if (input.username) method = input.website ? 'website' : 'mojang'
+    else method = shared?.identity?.method ?? 'default'
+  }
+  check(['default', 'mojang', 'website', 'upload', 'url'].includes(method), 'method')
+  if (method !== 'mojang' && method !== 'website') return { method, identity: null }
+  const name = input.username ?? shared?.identity?.name
+  const host = method === 'website' ? input.website ?? shared?.identity?.host ?? '' : ''
+  check(typeof name === 'string' && name.length <= 48, 'username')
+  check(typeof host === 'string' && host.length <= 253, 'website')
+  return { method, identity: { method, name, host: host.toLowerCase() } }
+}
+
 export function parameters(input) {
   try {
+    check(input.code == null || typeof input.code === 'string', 'code')
     const shared = input.code ? readCode(input.code) : null
     const model = shared?.model ?? input.modelType ?? input.model ?? 'minimal'
     check(models.includes(model), 'model')
-    const size = Number(input.size ?? shared?.size ?? (model === 'chibi' ? 256 : 512))
+    const size = numeric(input.size ?? shared?.size ?? (model === 'chibi' ? 256 : 512), 'size')
     check(sizes.includes(size), 'size')
     let options = shared?.options ?? defaults(model)
     if (input.poseJson != null) {
@@ -120,9 +139,10 @@ export function parameters(input) {
       delete overrides.stripes
     }
     if (model === 'rig' && Object.hasOwn(overrides, 'view')) {
-      const index = Number(overrides.view)
+      const index = numeric(overrides.view, 'view')
       check(Number.isInteger(index) && index >= 0 && index < presets.length, 'view')
       setView(options, index)
+      delete overrides.view
     }
     for (const [key, value] of Object.entries(overrides)) {
       check(
@@ -161,40 +181,16 @@ export function parameters(input) {
     if (options.bgStyle === 'solid') options.colors = options.colors.slice(0, 1)
     if (['radial', 'gradient'].includes(options.bgStyle) && options.colors.length === 1)
       options.colors.push('#ffffff')
-    const format = String(
-      input.format ?? shared?.format ?? (model === 'chibi' && options.animate ? 'GIF' : 'PNG'),
-    ).toUpperCase()
+    const requested = input.format ?? shared?.format ?? (model === 'chibi' && options.animate ? 'GIF' : 'PNG')
+    check(typeof requested === 'string', 'format')
+    const format = requested.toUpperCase()
     check(
       format === 'PNG' || (model === 'chibi' && options.animate && ['GIF', 'APNG'].includes(format)),
       'format',
     )
-    const phase = Number(input.phase ?? shared?.phase ?? 0)
-    check(Number.isFinite(phase) && phase >= 0 && phase < 1, 'phase')
-    const method =
-      input.method ??
-      (input.skin
-        ? 'upload'
-        : input.skinUrl
-          ? 'url'
-          : input.username
-            ? input.website
-              ? 'website'
-              : 'mojang'
-            : (shared?.identity?.method ?? 'default'))
-    check(['default', 'mojang', 'website', 'upload', 'url'].includes(method), 'method')
-    const identity = ['mojang', 'website'].includes(method)
-      ? {
-          method,
-          name: input.username ?? shared?.identity?.name,
-          host:
-            method === 'website' ? String(input.website ?? shared?.identity?.host ?? '').toLowerCase() : '',
-        }
-      : null
-    if (identity)
-      check(
-        typeof identity.name === 'string' && identity.name.length <= 48 && identity.host.length <= 253,
-        'username or website',
-      )
+    const phase = numeric(input.phase ?? shared?.phase ?? 0, 'phase')
+    check(phase >= 0 && phase < 1, 'phase')
+    const { method, identity } = skinSource(input, shared)
     // The browser decoder applies the same range and enum checks as the editor.
     const parsed = readCode(makeCode({ model, size, format, options, identity, phase }))
     return { ...parsed, method }

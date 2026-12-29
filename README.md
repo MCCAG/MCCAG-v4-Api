@@ -385,6 +385,12 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 
 ### 常见错误
 
+每个实例最多同时处理两个生成请求。等待上传或查询皮肤时，另一个请求仍可出图。渲染和编码依次执行，避免两份大动图同时占用内存。两个名额都占用时，新的生成请求返回 `503`，健康检查和模型目录仍可用。
+
+请求头限时 10 秒，包含上传的整个请求接收限时 15 秒。客户端断开后，服务会取消未完成的上游查询，跳过排队任务，并在动图帧之间停止后续编码。
+
+JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字符串。传数组、布尔值或空字符串会返回 `400`。
+
 | 状态 | 排查方向 |
 | --- | --- |
 | `400` | 检查模型名、尺寸、PNG 结构和远程来源域名。网页能打开而 API 报错的分享码，先核对[版本兼容范围](#compatibility) |
@@ -417,13 +423,13 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 | [parameters.js](parameters.js) | 参数解析、分享码与模型选项校验 |
 | [skins.js](skins.js) | 皮肤来源、大小限制与 PNG 解码 |
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
-| [test/api.test.js](test/api.test.js) · [test/looks.test.js](test/looks.test.js) | 请求、异常输入、表情、24 个视角与 12 套节日预设的还原检查 |
+| [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核 V4.7.0 的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/98e71044fb7f76f6e6e33d1813c46b15cb6957d9)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/57fb06c3168288874808ee07691e58419f74ef20)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
 git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.7
-git -C ../MCCAG-web-4.7 checkout --detach 98e71044fb7f76f6e6e33d1813c46b15cb6957d9
+git -C ../MCCAG-web-4.7 checkout --detach 57fb06c3168288874808ee07691e58419f74ef20
 npm run check:renderer -- ../MCCAG-web-4.7
 npm test
 ```

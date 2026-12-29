@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { request } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { api } from '../server.js'
-import { catalog } from '../parameters.js'
+import { api, generate } from '../server.js'
+import { catalog, parameters } from '../parameters.js'
 import { generationRoute } from '../lib/request.js'
 import { skinFor } from '../skins.js'
 
@@ -37,6 +38,90 @@ test('Path fields decode once and stay inside their segment', () => {
   assert.equal(route('%41lex').username, 'Alex')
   assert.equal(route('%2541lex').username, '%41lex')
   for (const name of ['%2F','%5c','%00','%C0']) assert.throws(() => route(name), { status: 400 })
+})
+
+test('Numeric fields reject array/boolean coercion and still accept form strings', () => {
+  const rig = { model: 'rig', size: '64', laItem: '639', phase: '0' }
+  assert.equal(parameters(rig).options.laItem, 639)
+  for (const invalid of [{ size: [64] }, { laItem: [639] }, { phase: false }, { format: ['PNG'] }])
+    assert.throws(() => parameters({ ...rig, ...invalid }), { status: 400 })
+  assert.throws(() => parameters({ code: [parameters(rig).code] }), { status: 400 })
+  assert.throws(() => parameters({ ...rig, view: ['3'] }), { status: 400 })
+})
+
+test('Animation encoding yields and honors cancellation between frames', async () => {
+  for (const format of ['APNG', 'GIF']) {
+    const controller = new AbortController()
+    const work = generate({ model: 'chibi', animate: true, size: 64, format }, {
+      signal: controller.signal,
+      schedule(start) {
+        // Abort only after image preparation, while the frame loop is running.
+        setImmediate(() => controller.abort())
+        return start()
+      },
+    })
+    await assert.rejects(work, { name: 'AbortError' })
+  }
+})
+
+test('One partial upload leaves room for generation, two bound the work in flight', async (t) => {
+  const app = api({ token: '' }).listen(0, '127.0.0.1')
+  await once(app, 'listening')
+  const origin = 'http://127.0.0.1:' + app.address().port
+  const url = origin + '/api/generate'
+  t.after(() => {
+    app.close()
+    app.closeAllConnections()
+  })
+  async function partial() {
+    const started = once(app, 'request')
+    const req = request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+    const done = once(req, 'response')
+    req.write('{"size":')
+    await started
+    return async (end) => {
+      req.end(end)
+      const [res] = await done
+      res.resume()
+      return res.statusCode
+    }
+  }
+  const first = await partial()
+  const local = await fetch(url + '?size=64')
+  assert.equal(local.status, 200)
+  await local.arrayBuffer()
+  const second = await partial()
+  const busy = await fetch(url)
+  assert.equal(busy.status, 503)
+  assert.equal(busy.headers.get('retry-after'), '2')
+  await busy.text()
+  const health = await fetch(origin + '/health')
+  assert.equal((await health.json()).ok, true)
+  assert.deepEqual(await Promise.all([first('64}'), second('bad}')]), [200, 400])
+  const last = await fetch(url + '?size=64')
+  assert.equal(last.status, 200)
+  await last.arrayBuffer()
+})
+
+test('A disconnected client releases its upstream request', { timeout: 5000 }, async (t) => {
+  const app = api({ token: '' }).listen(0, '127.0.0.1')
+  await once(app, 'listening')
+  t.after(() => app.close())
+  const started = Promise.withResolvers()
+  const stopped = Promise.withResolvers()
+  t.mock.method(globalThis, 'fetch', (_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      stopped.resolve()
+      reject(signal.reason)
+    }, { once: true })
+    started.resolve()
+  }))
+  const req = request('http://127.0.0.1:' + app.address().port + '/api/generate?username=Alex')
+  req.on('error', () => {})
+  req.end()
+  await started.promise
+  req.destroy()
+  await stopped.promise
 })
 
 test('CSL texture strings and hash objects work, invalid keys never reach texture fetch', async (t) => {

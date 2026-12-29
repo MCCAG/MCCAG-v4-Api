@@ -8,6 +8,14 @@ import { generationRoute, generationRequest } from './lib/request.js'
 import { ApiError } from './lib/validation.js'
 export { generate }
 
+function requestURL(target) {
+  try {
+    return new URL(target, 'http://localhost')
+  } catch {
+    throw new ApiError('Invalid request URL')
+  }
+}
+
 // The catalog is immutable for the lifetime of this process. Revalidate after access checks.
 const models = Buffer.from(JSON.stringify(catalog))
 const modelsTag = '"' + createHash('sha256').update(models).digest('hex').slice(0, 24) + '"'
@@ -30,27 +38,41 @@ function json(res, status, data) {
 }
 
 export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
-  let busy = false
-  return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
+  // Keep at most two inputs alive. A slow upload/lookup does not occupy the canvas.
+  // Serialize encoding so two large animations never allocate frame buffers together.
+  let active = 0
+  let idle = Promise.resolve()
+  function schedule(render) {
+    const result = idle.then(render)
+    idle = result.then(() => {}, () => {})
+    return result
+  }
+  const limits = { requestTimeout: 15000, headersTimeout: 10000, connectionsCheckingInterval: 1000 }
+  return createServer(limits, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     try {
-      const { pathname, searchParams } = new URL(req.url, 'http://localhost')
+      const { pathname, searchParams } = requestURL(req.url)
       if (req.method === 'GET' && pathname === '/health')
         return json(res, 200, { ok: true, version: manifest.version })
       if (token && req.headers.authorization !== 'Bearer ' + token) throw new ApiError('Unauthorized', 401)
       if (req.method === 'GET' && pathname === '/api/models') return sendModels(req, res)
       const route = generationRoute(req, pathname)
-      if (busy) throw new ApiError('Renderer busy, retry later', 503)
-      busy = true
+      if (active >= 2) throw new ApiError('Renderer busy, retry later', 503)
+      const controller = new AbortController()
+      const cancel = () => controller.abort()
+      res.once('close', cancel)
+      active++
       try {
         const input = await generationRequest(req, searchParams, route)
         if (req.aborted || res.destroyed) return
-        const { data, type, code } = await generate(input)
+        const { data, type, code } = await generate(input, { signal: controller.signal, schedule })
+        if (res.destroyed) return
         res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'X-MCCAG-Code': code })
         res.end(data)
       } finally {
-        busy = false
+        res.off('close', cancel)
+        active--
       }
     } catch (error) {
       req.resume()
