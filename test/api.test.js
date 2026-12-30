@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
+import manifest from '../package.json' with { type: 'json' }
 import { api } from '../server.js'
 import { readCode, shortToken } from '../renderer/share.js'
 import { skinFor } from '../skins.js'
@@ -27,7 +28,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.8.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: manifest.version })
   const hand = await post({ model: 'rig', options: { laItemX: -180, raItemZ: 93 } })
   assert.equal(hand.status, 200)
   const handOptions = readCode(hand.headers.get('x-mccag-code')).options
@@ -145,20 +146,51 @@ test('missing Mojang player cannot silently become a mirror placeholder', async 
   assert.equal(upstream.mock.calls.length, 1)
 })
 
+test('official names and UUIDs resolve to the verified texture without forwarding other inputs', async (t) => {
+  const png = await readFile(new URL('../renderer/Default.png', import.meta.url))
+  const profile = { uuid: 'a'.repeat(32), player: 'Alex', texture: 'b'.repeat(64) }
+  let expected
+  const upstream = t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(request.redirect, 'error')
+    if (url === 'https://proxy.mccag.cn/?api=skin') {
+      assert.equal(request.method, 'POST')
+      assert.deepEqual(JSON.parse(request.body), { player: expected })
+      return Response.json(profile)
+    }
+    assert.equal(url, 'https://textures.minecraft.net/texture/' + profile.texture)
+    assert.equal(request.body, undefined)
+    return new Response(png)
+  })
+  for (const name of ['aLeX', 'AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA']) {
+    expected = name
+    const skin = await skinFor({ method: 'mojang', identity: { name } }, { skin: 'ignored' })
+    assert.ok(skin.image.width >= 64)
+  }
+  assert.equal(upstream.mock.calls.length, 4)
+  expected = 'Other'
+  await assert.rejects(skinFor({ method: 'mojang', identity: { name: expected } }, {}), { status: 502 })
+  assert.equal(upstream.mock.calls.length, 5)
+})
+
 test('missing texture and unavailable service have different errors', async (t) => {
   const player = { method: 'mojang', identity: { name: 'a'.repeat(32) } }
-  const value = Buffer.from(
-    JSON.stringify({
-      textures: { SKIN: { url: 'https://textures.minecraft.net/texture/' + 'b'.repeat(64) } },
-    }),
-  ).toString('base64')
   let status = 404
   t.mock.method(globalThis, 'fetch', async (url) =>
-    url.startsWith('https://sessionserver.')
-      ? Response.json({ id: player.identity.name, properties: [{ name: 'textures', value }] })
+    url === 'https://proxy.mccag.cn/?api=skin'
+      ? Response.json({ uuid:player.identity.name, player:'Test', texture:'b'.repeat(64) })
       : new Response(null, { status }),
   )
   await assert.rejects(skinFor(player, {}), { status: 404 })
   status = 503
   await assert.rejects(skinFor(player, {}), { status: 502 })
+})
+
+test('official generation stops before fetching a restricted texture', async t => {
+  const api = t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(url, 'https://proxy.mccag.cn/?api=skin')
+    assert.deepEqual(JSON.parse(request.body), { player:'Player' })
+    return new Response(null,{ status:403 })
+  })
+  await assert.rejects(skinFor({method:'mojang',identity:{name:'Player'}},{}),{status:403})
+  assert.equal(api.mock.calls.length,1)
 })

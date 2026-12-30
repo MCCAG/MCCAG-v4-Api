@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import manifest from './package.json' with { type: 'json' }
 import { catalog } from './parameters.js'
 import { generate } from './lib/generate.js'
+import { renderLimits } from './lib/limits.js'
 import { generationRoute, generationRequest } from './lib/request.js'
 import { ApiError } from './lib/validation.js'
 export { generate }
@@ -37,7 +38,7 @@ function json(res, status, data) {
   res.end(JSON.stringify(data))
 }
 
-export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
+export function api({ token = process.env.MCCAG_API_TOKEN, begin = renderLimits() } = {}) {
   // Keep at most two inputs alive. A slow upload/lookup does not occupy the canvas.
   // Serialize encoding so two large animations never allocate frame buffers together.
   let active = 0
@@ -59,6 +60,7 @@ export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
       if (req.method === 'GET' && pathname === '/api/models') return sendModels(req, res)
       const route = generationRoute(req, pathname)
       if (active >= 2) throw new ApiError('Renderer busy, retry later', 503)
+      const admit = begin(req)
       const controller = new AbortController()
       const cancel = () => controller.abort()
       res.once('close', cancel)
@@ -66,7 +68,7 @@ export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
       try {
         const input = await generationRequest(req, searchParams, route)
         if (req.aborted || res.destroyed) return
-        const { data, type, code } = await generate(input, { signal: controller.signal, schedule })
+        const { data, type, code } = await generate(input, { signal: controller.signal, schedule, admit })
         if (res.destroyed) return
         res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'X-MCCAG-Code': code })
         res.end(data)
@@ -78,7 +80,8 @@ export function api({ token = process.env.MCCAG_API_TOKEN } = {}) {
       req.resume()
       if (res.destroyed || res.writableEnded) return
       if (error instanceof ApiError && error.status === 405) res.setHeader('Allow', 'GET, POST')
-      if (error instanceof ApiError && error.status === 503) res.setHeader('Retry-After', '2')
+      if (error instanceof ApiError && [429, 503].includes(error.status))
+        res.setHeader('Retry-After', String(error.retryAfter ?? 2))
       if (error instanceof ApiError) return json(res, error.status, { error: error.message })
       console.error('Render failed:', error.name)
       json(res, 500, { error: 'Render failed' })

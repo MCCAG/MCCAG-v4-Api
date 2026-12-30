@@ -1,8 +1,8 @@
-# MCCAG HTTP API V4.8.0 渲染参数手册
+# MCCAG HTTP API V4.9.0 渲染参数手册
 
 [返回 API 首页](../README.md) · [直接复制请求体](../examples/requests.json) · [Node.js 示例](../examples/render.mjs)
 
-此表与网页 V4.8 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
+此表与网页 V4.9 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
 
 **从这里开始**　启动服务，在另一个终端运行以下命令。默认使用内置皮肤，输出 512 × 512 的半身像。
 
@@ -42,10 +42,12 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `poseJson` | 仅限 `rig`。接收兼容的姿势对象、JSON 字符串或 3D MC1 完整码，最多 12,000 个字符。 |
 
 - **皮肤来源**　省略 `method` 时按 `skin`、`skinUrl`、`username`、分享码身份、内置皮肤的顺序选择。角色名搭配 `website` 时查询皮肤站。分享码不会嵌入上传文件，想保留造型并使用示例皮肤可传 `"method":"default"`。
+- **正版角色与短码**　`mojang` 接受 1–16 位英文字母、数字、下划线组成的玩家名，或带连字符或不带连字符的 UUID。若短码解析返回绑定的 UUID，且未指定 `method`、`username`、`skin` 或 `skinUrl`，API 会优先使用该 UUID 查询皮肤。短码解析和正版身份核验均需联网，详见[皮肤来源](../README.md#sources)。
 - **覆盖顺序**　分享码决定模型和初始设置。`poseJson` 替换 3D 设置。之后依次应用 `generateOptions`、`backgroundOptions`、`options` 和顶层同名字段，靠后的值优先。3D 的整体旋转需写入 `options.model`，顶层 `model` 留给模型 ID。
 - **输入格式**　JSON 中使用布尔值和数字。查询串和表单可用 `true`、`false`、`1`、`0` 表示开关，对象与数组应序列化为 JSON。颜色一律用 `#RRGGBB`，放进 URL 时将 `#` 编码为 `%23`。
 - **文件大小**　PNG 最多 2 MiB，整个请求最多 3 MiB。宽度为 64 的整数倍，最大 1024 px，高度为宽度或其一半。旧版 64 × 32 皮肤没有单独的衣服外层。
 - **响应**　成功时响应体是图片，分享码放在 `X-MCCAG-Code` 响应头。失败时先读取 HTTP 状态和 `error` 字段，避免将错误消息写成图片。
+- **批量生成**　每次生成同时受请求次数、最终尺寸和帧数限制。遇到 `429` 或 `503`，按响应头 `Retry-After` 指定的秒数等待。见[默认额度与算例](../README.md#limits)。
 
 ## 画布与背景
 
@@ -69,6 +71,8 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `snowy` | `village` | `nether` | `end` | `jungle` | `cabin` |
 
 ### 皮肤与外层
+
+旧版 2:1 皮肤若整块帽子区域都不透明，渲染器会忽略这块历史占位色。新版方形皮肤保留独立的帽子和衣服外层。3D 手掌、脚底和袖口使用修正后的纹理方向，宽臂、细臂及高清皮肤沿用原参数。
 
 | 字段 | 可选值 | 适用模型 |
 | --- | --- | --- |
@@ -198,6 +202,9 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `border`、`ink` | 1、`#38345e` | 描边粗细和颜色。建议 0–2 px。 |
 | `floor` | `true` | 控制脚下的阴影。 |
 | `caption`、`captionTop` | 空、`false` | 自定义文字最多 24 个 UTF-16 代码单元。默认显示在下方，设为 `true` 改到上方。 |
+| `captionGap` | 0 | 人物与文字的间距，整数 0–50 px。小画布会自动收紧间距以保留人物。 |
+
+像素动画每个循环有 16 帧。`pixelated: false` 时按动作使用不同帧数，例如 `wave` 有 2 帧，`turn` 有 32 帧。GIF 和 APNG 按同一套动作帧计量。`speed` 改变播放时间，帧数保持不变。只需要一张预览图时可传 `"format":"PNG"` 和 `phase`。
 
 <details>
 <summary>展开全部 39 种动画和 18 种静态姿势</summary>
@@ -419,6 +426,6 @@ render({"code": code, "skin": skin, "options": {"shape": "clear"}}, "transparent
 
 - **只想换皮肤**　传 `code` 和新的 `skin`。使用正版 ID 时传 `code`、`method: "mojang"` 和 `username`。
 - **静态姿势返回 400**　如果分享码里保存的是 GIF，改成静态时也要把顶层 `format` 改成 `PNG`。
-- **角色查不到**　404 表示需要检查角色名、站点或皮肤资源。502 表示上游服务或连接出了问题，可稍后重试。
-- **多张图片连续返回 503**　单进程每次只渲染一张。按顺序等待每次请求结束，或短暂退避后再请求。
+- **角色查不到**　403 表示正版 ID 受到使用限制，请停止自动重试。404 表示需要检查角色名、站点或皮肤资源。502 表示上游服务或连接出了问题，可稍后重试。
+- **连续请求返回 429 或 503**　429 表示单一来源达到限额。503 可能来自进程额度、两个并发名额、本机减负或短码解析服务。先查看 `error`，再按 `Retry-After` 等待。单进程每次只渲染一张，批量任务可按顺序提交。
 - **需要最新枚举**　调用 `GET /api/models` 获取模型、边长、动作、物品范围、`viewGroups`、`expressions`、`faceRanges`、`outfits` 和 `armorSlots`。校验规则见 [parameters.js](../parameters.js)，默认值见 [render.js](../renderer/render.js)。

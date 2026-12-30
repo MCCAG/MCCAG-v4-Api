@@ -54,7 +54,15 @@ test('only short codes use the resolver, with a bounded response and useful erro
   assert.deepEqual(await expandShare({ code: local }), { code: local })
   assert.equal(mock.mock.calls.length, 0)
   assert.deepEqual(await expandShare(request), { ...request, code: local })
+  const uuid = 'a'.repeat(32)
+  mock.mock.mockImplementation(async () => Response.json({ code: local, uuid }))
+  assert.deepEqual(await expandShare(request), { ...request, code: local, username: uuid })
+  for (const source of [{ method: 'default' }, { username: 'Alex' }, { skin: 'sample' }, { skinUrl: 'sample' }]) {
+    const override = { ...request, ...source }
+    assert.deepEqual(await expandShare(override), { ...override, code: local })
+  }
   for (const [response, status] of [
+    [new Response('', { status: 403 }), 403],
     [new Response('', { status: 404 }), 404],
     [new Response('x'.repeat(5000)), 503],
     [Response.json({ code: 'invalid' }), 503],

@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.8](https://img.shields.io/badge/MCCAG-V4.8-7076ce)](https://mccag.cn/)
+[![MCCAG V4.9](https://img.shields.io/badge/MCCAG-V4.9-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -33,11 +33,17 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 <a name="compatibility"></a>
 
-## 与网页编辑器 V4.8 配合使用
+## 与网页编辑器 V4.9 配合使用
 
-**API V4.8.0** 可以直接还原网页编辑器 V4.8 的造型，包括「圣诞限定预设」和「元旦限定预设」。原有视角编号和旧 MC1 码仍然有效。接入已有实例时，先用 `GET /health` 确认版本。
+**API V4.9.0** 与网页编辑器共用渲染器，原有请求格式、视角编号和 MC1 码继续有效。接入已有实例时，先用 `GET /health` 确认版本。
 
-| 需要的效果 | API V4.8.0 的用法 |
+从 V4.8 升级时，重新安装锁定依赖并重启进程，或重新构建容器。请留意以下变化。
+
+- **3D 与旧版皮肤**　修正手掌、脚底的纹理方向和立体袖口、裤脚的切面。旧版皮肤整块不透明的帽子占位区会被忽略。使用相同分享码时，这些区域的像素可能变化。
+- **正版玩家与短码**　正版 ID 经 MCCAG 核验后读取官方纹理。短码可跟随已绑定的 UUID。使用这两项功能请核对[出站连接](#sources)和 `403` 处理。使用内置皮肤或上传 PNG 时仍可离线生成。
+- **批量生成**　默认按请求次数和渲染量分别限流。客户端收到 `429` 或 `503` 时请遵循 `Retry-After`。共用反向代理时，请先检查[资源限制与代理设置](#limits)。
+
+| 需要的效果 | API V4.9.0 的用法 |
 | --- | --- |
 | 24 个视角预设 | `view` 取 `0–23`，支持经典、动作、迷你和半身特写。见[视角编号](docs/parameters.md#rig) |
 | 23 种像素表情 | 沿用 V4.7 的图案，默认自动取色。传 `expression`，用 `faceX`、`faceY`、`faceScale` 调整位置和大小。`none` 保留原表情。见[表情参数](docs/parameters.md#expressions) |
@@ -116,7 +122,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.8.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.9.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 <a name="santa"></a>
 
@@ -132,7 +138,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 ```
 
 > [!NOTE]
-> 文中的 `127.0.0.1:3000` 指你自己启动的服务。`api.mccag.cn` 当前跳转到网页编辑器。调用 API 请使用自己部署的实例或服务提供方给出的地址。
+> 文中的 `127.0.0.1:3000` 指你自己启动的服务。远程调用时，请换成自己部署的实例或服务提供方给出的地址。
 
 <a name="endpoints"></a>
 
@@ -152,17 +158,21 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 **响应**　成功返回 `200` 和图片二进制数据，`Content-Type` 为 `image/png`、`image/gif` 或 `image/apng`。响应头 `X-MCCAG-Code` 提供本次造型的分享码。错误返回 JSON，例如 `{"error":"Invalid size"}`。
 
+<a name="sources"></a>
+
 ### 皮肤来源
 
 | `method` | 必要输入 | 行为 |
 | --- | --- | --- |
 | `default` | 无 | 使用 [Default.png](renderer/Default.png)，适合离线调用和复现示例 |
-| `mojang` | `username` | 玩家名或 UUID，经 Mojang 档案和纹理服务获取皮肤 |
+| `mojang` | `username` | 用玩家名或 UUID 向 MCCAG 核验身份，再按纹理标识读取官方皮肤 |
 | `website` | `website`、`username` | CSL 皮肤站域名与角色名，域名不带协议。纹理可为键名字符串或包含 `hash` 的对象 |
 | `upload` | `skin` | 上传文件、Base64 字符串或 PNG Data URL |
 | `url` | `skinUrl` | 读取受允许域名上的 HTTPS 图片 |
 
 皮肤必须是 PNG。宽度须为 64 的整数倍，范围 64–1024 px，高度等于宽度或其一半。皮肤上限 **2 MiB**，整个 POST 请求体上限 **3 MiB**。服务只接受受允许的远程来源，遇到重定向会停止。
+
+**出站连接**　短码解析和正版 ID 核验需要通过 HTTPS 访问 `proxy.mccag.cn`，分别发送短码或玩家标识。正版纹理由 `textures.minecraft.net` 提供。上传的 PNG 和实例访问令牌不会转发给这些服务。完全离线时，可用完整 MC1 码配合 `"method":"default"` 或本地上传的 PNG。
 
 <details>
 <summary><b>🌐 皮肤站与远程图片的请求体</b></summary>
@@ -312,7 +322,7 @@ curl -fsS 'http://127.0.0.1:3000/api/generate/sprite?pose=sit&size=256' \
   -H 'Content-Type: image/png' --data-binary @renderer/Default.png -o sit.png
 ```
 
-第一条请求需要服务端能访问 Mojang 的资料和纹理服务。若皮肤源不可用，可以用第二种方式直接上传文件。
+第一条请求需要服务端能访问[正版 ID 核验与纹理服务](#sources)。第二条请求直接使用本地 PNG。
 
 </details>
 
@@ -380,6 +390,12 @@ curl -fsS http://127.0.0.1:3000/health
 | `MCCAG_API_TOKEN` | 未设置 | 启用后，除 `/health` 外都要带 `Authorization: Bearer <token>` |
 | `MCCAG_SKIN_SITES` | `littleskin.cn` | 允许的 CSL 站点，多个域名用英文逗号分隔 |
 | `MCCAG_IMAGE_HOSTS` | `textures.minecraft.net,minotar.net` | 允许直接读取图片的 HTTPS 域名，多个域名用英文逗号分隔 |
+| `MCCAG_CLIENT_RPM` | `90` | 每个来源每分钟的生成请求数 |
+| `MCCAG_GLOBAL_RPM` | `240` | 单进程每分钟的生成请求总数 |
+| `MCCAG_CLIENT_RENDER_UNITS` | `180` | 每个来源每分钟的渲染额度 |
+| `MCCAG_GLOBAL_RENDER_UNITS` | `480` | 单进程每分钟的渲染总额度 |
+| `MCCAG_TRUSTED_PROXIES` | 留空 | 可信代理的 IP 地址，多个地址用英文逗号分隔 |
+| `MCCAG_PRESSURE_FILE` | 留空 | 可选的本机过载标记文件路径，进程只读 |
 
 对外提供服务时，请使用 HTTPS 反向代理、访问令牌和请求限流。只配置可信的公网域名。令牌由服务端保管，客户端从环境变量读取。
 
@@ -387,7 +403,24 @@ curl -fsS http://127.0.0.1:3000/health
 curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/models
 ```
 
-### 常见错误
+<a name="limits"></a>
+
+### 资源限制与代理设置
+
+四项每分钟限额接受正整数，填写无效值时使用默认值。每项额度初始为满，按时间连续补充。通过鉴权并获得并发名额后先计一次请求，解析完分享码和最终选项后再检查渲染额度。健康检查、模型目录和浏览器本地绘图不占生成额度。
+
+| 生成请求 | 渲染额度 |
+| --- | ---: |
+| 512 × 512 PNG，普通质量 | 1 |
+| 1024 × 1024 PNG，普通质量 | 4 |
+| 512 × 512 GIF 或 APNG，16 帧 | 16 |
+| 2048 × 2048 3D PNG，`quality: 2` | 36 |
+
+每 512 × 512 像素计 1 单位。按至少 256 px 的边长计算，乘帧数后向上取整。高质量 3D 使用内部采样边长，最高 3072 px。单次请求超出某项渲染额度上限时，该项额度补满后仍允许生成一次，随后耗尽该项额度。
+
+**反向代理**　默认按 TCP 对端 IP 计数。同一出口的用户会共用每来源额度。仅当代理会覆盖 `X-Forwarded-For` 或追加真实对端地址时，才将它的 IP 写入 `MCCAG_TRUSTED_PROXIES`。服务从右向左跳过可信代理，使用遇到的第一个非代理地址。多个进程各自计数。
+
+**本机减负**　设置 `MCCAG_PRESSURE_FILE` 后，运维程序可写入形如 `{"until":1800000000}` 的 JSON。`until` 为恢复时间的 Unix 秒数。到期前暂停 GIF、APNG 和边长至少 1024 px 的 PNG，返回 `503` 和剩余秒数。到期后自动恢复。文件缺失或格式无效时继续按常规额度处理。
 
 每个实例最多同时处理两个生成请求。等待上传或查询皮肤时，另一个请求仍可出图。渲染和编码依次执行，避免两份大动图同时占用内存。两个名额都占用时，新的生成请求返回 `503`，健康检查和模型目录仍可用。
 
@@ -395,14 +428,18 @@ curl -fsS -H "Authorization: Bearer $MCCAG_API_TOKEN" http://127.0.0.1:3000/api/
 
 JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字符串。传数组、布尔值或空字符串会返回 `400`。
 
+### 常见错误
+
 | 状态 | 排查方向 |
 | --- | --- |
 | `400` | 检查模型名、尺寸、PNG 结构和远程来源域名。网页能打开而 API 报错的分享码，先核对[版本兼容范围](#compatibility) |
 | `401` | 核对 Bearer 前缀、空格和服务端令牌 |
+| `403` | 正版 ID 或短码关联的玩家受到使用限制，请停止自动重试 |
 | `404 / 405` | `Unknown share code` 表示未找到短码。其他情况请核对路径、请求方法和角色名 |
 | `413 / 415` | 减小请求体，检查请求的 Content-Type |
+| `429` | 来源请求频率或渲染额度已达上限。等待 `Retry-After` 指定的秒数再试 |
 | `502` | 检查服务端到皮肤源的网络、超时或重定向 |
-| `503` | `Renderer busy` 时按 `Retry-After` 重试。`Share service unavailable` 表示短码解析服务暂不可用，如有完整 MC1 码可直接提交 |
+| `503` | 并发已满、进程额度不足或本机暂停高消耗渲染，按 `Retry-After` 等待。`Share service unavailable` 表示短码解析暂不可用，如有完整 MC1 码可直接提交 |
 | `500` | 先用内置皮肤复现，检查服务日志、Canvas 依赖和字体 |
 
 <a name="migration"></a>
@@ -422,23 +459,24 @@ JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字
 | 文件 | 职责 |
 | --- | --- |
 | [server.js](server.js) | HTTP 路由、令牌、并发控制与图片响应 |
+| [limits.js](lib/limits.js) | 请求频率、渲染额度、可信代理和本机减负 |
 | [request.js](lib/request.js) · [validation.js](lib/validation.js) | 请求体解析、参数检查与错误类型 |
 | [share.js](lib/share.js) · [generate.js](lib/generate.js) | 分享码解析、按需加载与渲染输出 |
 | [parameters.js](parameters.js) | 参数解析、分享码与模型选项校验 |
 | [skins.js](skins.js) | 皮肤来源、大小限制与 PNG 解码 |
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
+| [limits](test/limits.test.js) · [rig-uv](test/rig-uv.test.js) · [legacy-skin](test/legacy-skin.test.js) | 检查限额恢复、过载标记、手脚纹理方向和旧皮肤兼容性 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/34dababdfc45e3d4a3e3dd4ec436108e96ffaf54)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/v4.9.0)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
-git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.8
-git -C ../MCCAG-web-4.8 checkout --detach 34dababdfc45e3d4a3e3dd4ec436108e96ffaf54
-npm run check:renderer -- ../MCCAG-web-4.8
+git clone --branch v4.9.0 --depth 1 https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.9
+npm run check:renderer -- ../MCCAG-web-4.9
 npm test
 ```
 
-需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.8` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
+需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.9` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
 
 </details>
 
@@ -452,7 +490,7 @@ npm test
 
 **喜欢 MCCAG？欢迎点亮一颗 ⭐ Star**
 
-Made with ❤️ by [Keishi](https://space.bilibili.com/23785358/) & [LonelySail](https://github.com/Lonely-Sails/)
+Made with ❤️ by [Keishi](https://github.com/Natsusomekeishi) & [LonelySail](https://github.com/Lonely-Sails/)
 
 [项目主页](https://github.com/MCCAG/) · [QQ 交流群 597688340](https://qm.qq.com/q/apvmPE1Wes) · [爱发电](https://afdian.com/a/Keishi/)
 

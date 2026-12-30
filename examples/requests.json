@@ -52,7 +52,7 @@
       "coat": true,
       "texture": true,
       "shadow": 10,
-      "mirror": true,
+      "facing": "left",
       "bgStyle": "gradient",
       "colors": [
         "#c4c1ff",

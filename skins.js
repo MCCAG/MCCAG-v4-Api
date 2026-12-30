@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { loadImage } from '@napi-rs/canvas'
 import { readSkin } from './renderer/skin.js'
-import { textureId, minecraftTexture, validPlayer } from './renderer/skin-profile.js'
+import { textureId, validPlayer } from './renderer/skin-profile.js'
 import { ApiError, check, bounded } from './lib/validation.js'
 
 const maxSkin = 2 * 1024 * 1024
@@ -17,15 +17,17 @@ const hosts = (value) =>
 const csl = hosts(process.env.MCCAG_SKIN_SITES ?? 'littleskin.cn')
 const urls = hosts(process.env.MCCAG_IMAGE_HOSTS ?? 'textures.minecraft.net,minotar.net')
 
-async function download(url, signal, max = maxSkin) {
+async function download(url, signal, max = maxSkin, options = {}) {
   try {
     const timeout = AbortSignal.timeout(8000)
     const res = await fetch(url, {
+      ...options,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       redirect: 'error',
     })
     if (!res.ok || res.status === 204) {
       await res.body?.cancel()
+      if (res.status === 403 && options.method === 'POST') throw new ApiError('Minecraft ID restricted', 403)
       if ([204, 404, 410].includes(res.status)) throw new ApiError('Skin not found', 404)
       throw new ApiError('Skin source unavailable', 502)
     }
@@ -39,8 +41,8 @@ async function download(url, signal, max = maxSkin) {
   }
 }
 
-async function profileJSON(url, signal, max) {
-  const data = await download(url, signal, max)
+async function profileJSON(url, signal, max, options) {
+  const data = await download(url, signal, max, options)
   try {
     return JSON.parse(data.toString('utf8'))
   } catch {
@@ -50,16 +52,17 @@ async function profileJSON(url, signal, max) {
 
 async function minecraftSkin(name, signal) {
   check(validPlayer(name), 'username')
-  let url
-  try {
-    url = await minecraftTexture(name, (url, limit) => profileJSON(url, signal, limit))
-  } catch (error) {
-    signal?.throwIfAborted()
-    if (error instanceof ApiError) throw error
+  // Use the same verified binding and restriction policy as the editor. Never forward uploads or API credentials.
+  const profile = await profileJSON('https://proxy.mccag.cn/?api=skin', signal, 2048, {
+    method: 'POST', headers: { Origin: 'https://mccag.cn', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ player: name }),
+  })
+  const key = name.toLowerCase().replaceAll('-', '')
+  if (!/^[a-f0-9]{32}$/.test(profile?.uuid) || !/^\w{1,16}$/.test(profile?.player) ||
+      !/^[a-f0-9]{32,64}$/.test(profile?.texture) ||
+      (key.length === 32 ? key !== profile.uuid : key !== profile.player.toLowerCase()))
     throw new ApiError('Invalid skin source response', 502)
-  }
-  if (!url) throw new ApiError('Skin not found', 404)
-  return download(url, signal)
+  return download('https://textures.minecraft.net/texture/' + profile.texture, signal)
 }
 
 async function bytes({ method, identity }, input, signal) {
