@@ -40,7 +40,7 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 | 需要的效果 | API V4.8.0 的用法 |
 | --- | --- |
 | 24 个视角预设 | `view` 取 `0–23`，支持经典、动作、迷你和半身特写。见[视角编号](docs/parameters.md#rig) |
-| 23 种像素表情 | 传 `expression`，用 `faceX`、`faceY`、`faceScale` 调整位置和大小。`none` 保留原表情。见[表情参数](docs/parameters.md#expressions) |
+| 23 种像素表情 | 沿用 V4.7 的图案，默认自动取色。传 `expression`，用 `faceX`、`faceY`、`faceScale` 调整位置和大小。`none` 保留原表情。见[表情参数](docs/parameters.md#expressions) |
 | 五官配色 | `browColor`、`scleraColor`、`pupilColor` 分别控制眉毛、眼白、瞳孔。传 `#RRGGBB`，传空字符串恢复自动取色。 |
 | 3D 外轮廓 | `outlineWidth` 为 0–50 的整数，以 1024 px 画布为基准，切换分辨率后保持相对粗细。默认 0，`outlineColor` 默认白色。背景和地面投影不参与描边。 |
 | 20 套主题服装和 7 种盔甲 | 可按头盔、胸甲、护腿和靴子分件混搭。见[服饰编号](docs/parameters.md#outfits) |
@@ -427,11 +427,11 @@ JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/265333b20df6e12d5dc4407b50981791d392dc33)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/94db3389cac5b2409df4e30862b92ed504b53991)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
 git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.8
-git -C ../MCCAG-web-4.8 checkout --detach 265333b20df6e12d5dc4407b50981791d392dc33
+git -C ../MCCAG-web-4.8 checkout --detach 94db3389cac5b2409df4e30862b92ed504b53991
 npm run check:renderer -- ../MCCAG-web-4.8
 npm test
 ```

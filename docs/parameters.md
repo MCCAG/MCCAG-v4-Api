@@ -256,7 +256,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 
 ### 面部表情
 
-`expression` 默认为 `none`，沿用皮肤原有的五官。其余 23 种表情如下。全部可用值见 `GET /api/models` 的 `expressions`。
+`expression` 默认为 `none`，沿用皮肤原有的五官。其余 23 种沿用 V4.7 的像素图案和位置，五官默认根据当前皮肤自动取色。全部可用值见 `GET /api/models` 的 `expressions`。
 
 | 表情 | 可用值 |
 | --- | --- |

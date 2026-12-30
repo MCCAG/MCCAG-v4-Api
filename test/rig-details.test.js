@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { defaults } from '../renderer/render.js'
-import { withExpression } from '../renderer/expressions.js'
+import { naturalColors, withExpression } from '../renderer/expressions.js'
 import { heldItem } from '../renderer/held-items.js'
 import { itemMesh, itemTile, setItems } from '../renderer/items.js'
 import { needsItemAtlas, tridentId } from '../renderer/rig-options.js'
@@ -111,8 +111,28 @@ test('eye repair respects hair, differently coloured pupils and explicit colours
   }
   assert.equal(draw({ expression: 'none' }), base)
   const bright = draw({ expression: 'bright' })
+  assert.deepEqual(naturalColors(front, 'bright'), {
+    browColor: colors.b, scleraColor: colors.w, pupilColor: colors.i,
+  })
+  assert.equal(at(bright, 1.5, 4.25), colors.b)
+  assert.equal(at(bright, 1.5, 5.5), colors.w)
   assert.equal(at(bright, 2.5, 5.5), colors.i)
   assert.equal(at(bright, 5.5, 5.5), colors.j)
+  const custom = { browColor: '#73552a', scleraColor: '#caeeff', pupilColor: '#107988' }
+  const changed = draw({ expression: 'bright', ...custom })
+  assert.equal(at(changed, 1.5, 4.25), custom.browColor)
+  assert.equal(at(changed, 1.5, 5.5), custom.scleraColor)
+  assert.equal(at(changed, 5.5, 5.5), custom.pupilColor)
+  const auto = draw({ expression: 'bright', browColor: '', scleraColor: '', pupilColor: '' })
+  assert.deepEqual(auto.toBuffer('image/png'), bright.toBuffer('image/png'))
+  // V4.7 has a two-pixel grin. Recolouring the eyes must not tint the teeth or lips.
+  const grin = draw({ expression: 'grin', ...custom })
+  assert.equal(at(grin, 3.75, 6.75), '#fffdf5')
+  assert.equal(at(grin, 3.25, 6.75), at(draw({ expression: 'grin' }), 3.25, 6.75))
+  for (const expression of ['cool', 'stars', 'love']) {
+    const original = draw({ expression })
+    assert.deepEqual(draw({ expression, ...custom }).toBuffer('image/png'), original.toBuffer('image/png'))
+  }
   const classic = draw({
     expression: 'classic', browColor: '#7e5134', pupilColor: '#434567', scleraColor: '#cdefff',
   })
