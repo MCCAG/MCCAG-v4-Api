@@ -44,8 +44,8 @@ test('transparent 3D PNG outlines include clothes and tools and omit the ground 
   }
   const clean = await pixels({ floor: false })
   assert.deepEqual(clean, await pixels({ floor: false, outlineWidth: 0 }))
-  const edged = await pixels({ floor: false, outlineWidth: 5 })
-  const shadow = await pixels({ floor: true, outlineWidth: 5 })
+  const edged = await pixels({ floor: false, outlineWidth: 20 })
+  const shadow = await pixels({ floor: true, outlineWidth: 20 })
   let colored = 0, shadowed = 0
   for (let i = 0; i < clean.length; i += 4) {
     // The PNG encoder resamples the silhouette edges; opaque interiors stay exact.
@@ -63,15 +63,36 @@ test('transparent 3D PNG outlines include clothes and tools and omit the ground 
   assert.ok(shadowed > 20)
 })
 
-test('a 5px outline fits inside a 64px transparent export at the default zoom', async () => {
+test('the widest outline fits the smallest transparent export at the default zoom', async () => {
   for (const view of [0, 3, 5, 15]) {
     const { data } = await generate({
-      model: 'rig', size: 64, view, floor: false, shape: 'clear', outlineWidth: 5,
+      model: 'rig', size: 64, view, floor: false, shape: 'clear', outlineWidth: 50,
     })
     const g = createCanvas(64, 64).getContext('2d')
     g.drawImage(await loadImage(data), 0, 0)
     const rgba = g.getImageData(0, 0, 64, 64).data
     for (let i = 0; i < 64; i++)
-      for (const p of [i, 63 * 64 + i, i * 64, i * 64 + 63]) assert.equal(rgba[4 * p + 3], 0)
+      for (const p of [i, 63 * 64 + i, i * 64, i * 64 + 63]) assert.ok(rgba[4 * p + 3] < 128)
+  }
+})
+
+test('a 32px design outline covers 1/32 of the canvas at every output size', async () => {
+  for (const size of [64, 128, 256, 512, 1024]) {
+    async function span(outlineWidth) {
+      const { data, code } = await generate({
+        model: 'rig', size, view: 0, shape: 'clear', floor: false, outlineWidth,
+      })
+      assert.equal(readCode(code).options.outlineWidth, outlineWidth)
+      const g = createCanvas(size, size).getContext('2d')
+      g.drawImage(await loadImage(data), 0, 0)
+      const row = g.getImageData(0, size / 2, size, 1).data
+      let left = 0, right = size - 1
+      while (left < size && row[4 * left + 3] < 128) left++
+      while (right >= 0 && row[4 * right + 3] < 128) right--
+      assert.ok(right > left)
+      return right - left + 1
+    }
+    const thickness = ((await span(32)) - (await span(0))) / 2
+    assert.ok(Math.abs(thickness - size / 32) <= 0.5, `${size}px: ${thickness}`)
   }
 })

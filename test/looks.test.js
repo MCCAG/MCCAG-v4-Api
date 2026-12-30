@@ -19,7 +19,7 @@ test('HTTP catalog, query parameters and preset bounds match the 3D editor', asy
   assert.deepEqual(catalog.expressions, expressions)
   assert.equal(catalog.expressions.length, 24) // Original face and 23 expressions
   assert.deepEqual(catalog.faceRanges, { faceX: [-100, 100], faceY: [-100, 100], faceScale: [55, 125] })
-  assert.deepEqual(catalog.outlineRange, [0, 5])
+  assert.deepEqual(catalog.outlineRange, [0, 50])
   assert.deepEqual(catalog.stripeRange, [2, 26])
   assert.deepEqual(catalog.faceColors, ['browColor', 'scleraColor', 'pupilColor'])
   assert.deepEqual(catalog.outfits, outfits)
@@ -41,7 +41,7 @@ test('HTTP catalog, query parameters and preset bounds match the 3D editor', asy
     'view=24', 'view=2.5', 'expression=unknown', 'faceX=101', 'faceY=-101',
     'faceX=3.5', 'faceY=', 'faceScale=54', 'faceScale=126', 'faceManual=maybe',
     'portrait=bad', 'faceColor=fff', 'faceColor=%23abcdeg', 'chestplate=straw',
-    'outlineWidth=-1', 'outlineWidth=6', 'outlineWidth=1.5', 'outlineColor=blue',
+    'outlineWidth=-1', 'outlineWidth=51', 'outlineWidth=1.5', 'outlineColor=blue',
     'count=1', 'stripes=27', 'browColor=red', 'scleraColor=%23fff', 'pupilColor=%23aa55xx',
   ]) {
     const error = await fetch(url + invalid)
@@ -59,7 +59,7 @@ test('all views retain the correct framing, face settings and equipment through 
       faceX: -70 + view, faceY: 55 - view, faceScale: 55 + view,
       faceManual: !!(view % 2), faceCover: !!(view % 3), faceColor: '#dfb08c',
       browColor: '#281914', scleraColor: view % 2 ? '#e2efff' : '', pupilColor: '#2253a7',
-      outlineWidth: view % 6, outlineColor: '#fbad78', count: 2,
+      outlineWidth: view % 2 ? 50 : view, outlineColor: '#fbad78', count: 2,
       helmet: outfit, chestplate: outfit, leggings: 'diamond', boots: 'pilot',
     }
     const result = parameters({ model: 'rig', options: input })

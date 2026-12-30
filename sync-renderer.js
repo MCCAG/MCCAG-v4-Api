@@ -19,6 +19,7 @@ const modules = [
   'formats',
   'gifenc',
   'headwear',
+  'held-items',
   'items',
   'legacy',
   'outline',
