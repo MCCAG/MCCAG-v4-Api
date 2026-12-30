@@ -261,6 +261,8 @@ node examples/render.mjs newyear ./skin.png
 
 [节日请求示例](examples/holidays.json) 中的每一项都是可直接提交给 `POST /api/generate` 的请求体。这些 MC1 码仅含造型，没有玩家身份。使用内置或本地皮肤可离线生成。示例随仓库发布，独立于官网的活动排期。
 
+复用官网的活动造型时，可把 8 位短码传给 `code`，服务会在线解析。离线使用请传入完整的 MC1 码。活动预设只保存造型，想换成自己的角色时请另传皮肤。
+
 | 元旦 | 情人节 | 春节 | 元宵 | 五一 | 六一 |
 | --- | --- | --- | --- | --- | --- |
 | `newyear` | `valentine` | `spring` | `lantern` | `labour` | `children` |
@@ -427,11 +429,11 @@ JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/94db3389cac5b2409df4e30862b92ed504b53991)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/34dababdfc45e3d4a3e3dd4ec436108e96ffaf54)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
 git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.8
-git -C ../MCCAG-web-4.8 checkout --detach 94db3389cac5b2409df4e30862b92ed504b53991
+git -C ../MCCAG-web-4.8 checkout --detach 34dababdfc45e3d4a3e3dd4ec436108e96ffaf54
 npm run check:renderer -- ../MCCAG-web-4.8
 npm test
 ```
