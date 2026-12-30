@@ -27,7 +27,7 @@ test('render endpoints and share codes', async (t) => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.7.0' })
+  assert.deepEqual(await (await get('/health')).json(), { ok: true, version: '4.8.0' })
   const hand = await post({ model: 'rig', options: { laItemX: -180, raItemZ: 93 } })
   assert.equal(hand.status, 200)
   const handOptions = readCode(hand.headers.get('x-mccag-code')).options

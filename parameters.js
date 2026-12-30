@@ -4,7 +4,10 @@ import { readCode, makeCode, sizes } from './renderer/share.js'
 import {
   armorSlots,
   expressions,
+  faceColors,
   faceRanges,
+  outlineRange,
+  stripeRange,
   itemAngles,
   outfits,
   partScales,
@@ -29,7 +32,10 @@ export const catalog = {
   armorSlots,
   outfits,
   expressions,
+  faceColors,
   faceRanges,
+  outlineRange,
+  stripeRange,
   itemAngles,
   partScales,
   views: presets.length,
@@ -76,8 +82,9 @@ function fieldValue(k, raw, example) {
   if (k === 'expression') check(expressions.includes(raw), k)
   if (typeof example === 'number') {
     const value = numeric(raw, k)
-    if (Object.hasOwn(faceRanges, k)) {
-      const [min, max] = faceRanges[k]
+    const range = k === 'outlineWidth' ? outlineRange : k === 'count' ? stripeRange : faceRanges[k]
+    if (range) {
+      const [min, max] = range
       check(Number.isInteger(value) && value >= min && value <= max, k)
     }
     if (itemAngles.includes(k)) check(Number.isInteger(value) && Math.abs(value) <= 180, k)
@@ -90,7 +97,8 @@ function fieldValue(k, raw, example) {
     return raw === true || raw === 'true' || raw === '1'
   }
   check(typeof raw === 'string' && raw.length <= 96, k)
-  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor', 'faceColor'].includes(k))
+  if (faceColors.includes(k) && raw === '') return ''
+  if (['color', 'ink', 'lightColor', 'ambientColor', 'floorColor', 'faceColor', 'outlineColor', ...faceColors].includes(k))
     check(/^#[a-f\d]{6}$/i.test(raw), k)
   if (k === 'caption') check(raw.length <= 24, k)
   return k === 'type' && raw === 'half' ? 'big-head' : raw

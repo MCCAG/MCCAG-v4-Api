@@ -1,8 +1,8 @@
-# MCCAG HTTP API V4.7.0 渲染参数手册
+# MCCAG HTTP API V4.8.0 渲染参数手册
 
 [返回 API 首页](../README.md) · [直接复制请求体](../examples/requests.json) · [Node.js 示例](../examples/render.mjs)
 
-此表与网页 V4.7 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
+此表与网页 V4.8 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
 
 **从这里开始**　启动服务，在另一个终端运行以下命令。默认使用内置皮肤，输出 512 × 512 的半身像。
 
@@ -59,7 +59,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `colors` | 1 或 2 个颜色组成的数组 | 单色推断为纯色。双色推断为渐变，复古风推断为放射。建议同时传 `bgStyle`。 |
 | `bgScale` | 默认 100，25–200 | 纯色或圆形最大 100。放射固定为 100。 |
 | `angle` | 0–360° | 渐变或放射角度。渐变 0° 从左到右，90° 从上到下。 |
-| `count`、`vignette` | 默认 16、20 | 放射条数 6–26，暗角深度 0–100。兼容 `stripes` 作为 `count` 的别名。 |
+| `count`、`vignette` | 默认 16、20 | 放射条数 2–26，暗角深度 0–100。兼容 `stripes` 作为 `count` 的别名。 |
 | `pattern` | 默认 `grass` | 设 `bgStyle` 为 `pattern` 时生效。 |
 
 | 草地 | 樱花 | 蓝天 | 星空 | 沙漠 | 山地 |
@@ -272,6 +272,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `faceCover` | `true` | 用遮盖色盖住原有五官，再绘制新表情。 |
 | `faceManual` | `false` | 默认从皮肤自动取色，设为 `true` 使用指定颜色。 |
 | `faceColor` | `#ffe1c4` | 格式 `#RRGGBB`。直接指定颜色时自动启用手动取色，显式传 `faceManual: false` 可恢复自动取色。 |
+| `browColor`、`scleraColor`、`pupilColor` | 空字符串 | 眉毛、眼白、瞳孔独立取色。传 `#RRGGBB` 指定单项颜色，传 `""` 恢复自动取色。只影响带相应细节的表情。 |
 
 下面的例子给角色配上赤狐铃耳和草莓奶油上衣，用「捧脸」姿势眨眼。
 
@@ -329,6 +330,8 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `shadows` | `true` | 计算模型表面的投影。 |
 | `floor`、`floorColor` | `true`、`#171f43` | 地面阴影开关与颜色，头像模式不绘制地面阴影。 |
 | `quality` | 0、1、2 | 低、中、高采样质量，默认 1。`size` 决定最终边长。 |
+| `outlineWidth` | 0–5 | 整数，单位为输出像素。默认 0 关闭。只描人物、服饰和手持物组成的外轮廓，保留内部空隙。 |
+| `outlineColor` | `#RRGGBB` | 描边颜色，默认 `#ffffff`。 |
 
 ```json
 {

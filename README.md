@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.7](https://img.shields.io/badge/MCCAG-V4.7-7076ce)](https://mccag.cn/)
+[![MCCAG V4.8](https://img.shields.io/badge/MCCAG-V4.8-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -33,14 +33,16 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 <a name="compatibility"></a>
 
-## 与网页编辑器 V4.7 配合使用
+## 与网页编辑器 V4.8 配合使用
 
-**API V4.7.0** 可以直接还原网页编辑器 V4.7 的造型，包括「圣诞限定预设」和「元旦限定预设」。原有视角编号和旧 MC1 码仍然有效。接入已有实例时，先用 `GET /health` 确认版本。
+**API V4.8.0** 可以直接还原网页编辑器 V4.8 的造型，包括「圣诞限定预设」和「元旦限定预设」。原有视角编号和旧 MC1 码仍然有效。接入已有实例时，先用 `GET /health` 确认版本。
 
-| 需要的效果 | API V4.7.0 的用法 |
+| 需要的效果 | API V4.8.0 的用法 |
 | --- | --- |
 | 24 个视角预设 | `view` 取 `0–23`，支持经典、动作、迷你和半身特写。见[视角编号](docs/parameters.md#rig) |
 | 23 种像素表情 | 传 `expression`，用 `faceX`、`faceY`、`faceScale` 调整位置和大小。`none` 保留原表情。见[表情参数](docs/parameters.md#expressions) |
+| 五官配色 | `browColor`、`scleraColor`、`pupilColor` 分别控制眉毛、眼白、瞳孔。传 `#RRGGBB`，传空字符串恢复自动取色。 |
+| 3D 外轮廓 | `outlineWidth` 为 0–5 的整数，单位为导出像素。默认 0，`outlineColor` 默认白色。背景和地面投影不参与描边。 |
 | 20 套主题服装和 7 种盔甲 | 可按头盔、胸甲、护腿和靴子分件混搭。见[服饰编号](docs/parameters.md#outfits) |
 | 12 套节日限定预设 | [查看 API 实际出图](docs/holidays.png) · [用自己的皮肤试穿](#holidays) |
 
@@ -114,7 +116,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.7.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.8.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 <a name="santa"></a>
 
@@ -227,7 +229,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
 | `colors` | 1 或 2 个 `#RRGGBB` 颜色值。只有一个颜色时默认纯色，两个颜色时复古风默认放射，其他模型默认渐变 |
 | `pattern` | `grass`、`sakura`、`bluesky`、`nightsky`、`desert`、`mountains`、`snowy`、`village`、`nether`、`end`、`jungle`、`cabin` |
 | `bgScale` | 背景缩放 25–200，圆形和纯色最大 100，放射样式固定 100 |
-| `angle`、`count`、`vignette` | 角度 0–360，放射条数 6–26，暗角 0–100 |
+| `angle`、`count`、`vignette` | 角度 0–360，放射条数 2–26，暗角 0–100 |
 | `arms`、`layer` | 手臂 `auto`、`wide`、`slim`，外层 `raised`、`flat`、`off`，手臂适用于两款 Q 版、3D 与新版 2D 侧身。头部外层也适用于不死图腾 |
 | `motion`、`still` | 动画名取自 `moves`，静态姿势名取自 `stills`。静态姿势需搭配 `animate: false` |
 | `speed`、`caption` | 速度 0.5–2，步长 0.25。文字长度最多 24 个 UTF-16 代码单元 |
@@ -425,16 +427,16 @@ JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字
 | [renderer/](renderer/) | 六种模型、物品图集、背景、编码器与内置皮肤 |
 | [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/57fb06c3168288874808ee07691e58419f74ef20)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/17d9cce5e314ffd0c849efda1a5768ed834bc0ee)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
-git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.7
-git -C ../MCCAG-web-4.7 checkout --detach 57fb06c3168288874808ee07691e58419f74ef20
-npm run check:renderer -- ../MCCAG-web-4.7
+git clone --no-checkout https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.8
+git -C ../MCCAG-web-4.8 checkout --detach 17d9cce5e314ffd0c849efda1a5768ed834bc0ee
+npm run check:renderer -- ../MCCAG-web-4.8
 npm test
 ```
 
-需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.7` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
+需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.8` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
 
 </details>
 
