@@ -7,7 +7,7 @@
 _Minecraft Cute Avatar Generator API_<br>
 把网页里调好的造型接到机器人、服务器插件和你自己的应用里。
 
-[![MCCAG V4.9](https://img.shields.io/badge/MCCAG-V4.9-7076ce)](https://mccag.cn/)
+[![MCCAG V4.10](https://img.shields.io/badge/MCCAG-V4.10-7076ce)](https://mccag.cn/)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-439867?logo=nodedotjs&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/Docker-build-269be6?logo=docker&logoColor=white)](Dockerfile)
 [![License GPL v3](https://img.shields.io/badge/License-GPLv3-9276c8)](LICENSE)
@@ -33,9 +33,11 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 
 <a name="compatibility"></a>
 
-## 与网页编辑器 V4.9 配合使用
+## 与网页编辑器 V4.10 配合使用
 
-**API V4.9.4** 与网页编辑器共用渲染器，原有请求格式、视角编号和 MC1 码继续有效。接入已有实例时，先用 `GET /health` 确认版本。
+**API V4.10.0** 与网页编辑器共用渲染器，原有请求格式、视角编号和 MC1 码继续有效。接入已有实例时，先用 `GET /health` 确认版本。
+
+从 v4.9.4 升级到 v4.10.0 时，保留现有配置和锁定依赖，更新服务文件并重启进程。使用容器时重新构建镜像。此次调整集中在网页端，API 的渲染器、端点和请求参数保持不变。
 
 从 V4.8 升级时，重新安装锁定依赖并重启进程，或重新构建容器。请留意以下变化。
 
@@ -43,7 +45,7 @@ MCCAG HTTP API 用 Node.js 和 [@napi-rs/canvas](https://github.com/Brooooooklyn
 - **正版玩家与短码**　正版 ID 经 MCCAG 核验后读取官方纹理。短码可跟随已绑定的 UUID。使用这两项功能请核对[出站连接](#sources)和 `403` 处理。使用内置皮肤或上传 PNG 时仍可离线生成。
 - **批量生成**　默认按请求次数和渲染量分别限流。客户端收到 `429` 或 `503` 时请遵循 `Retry-After`。共用反向代理时，请先检查[资源限制与代理设置](#limits)。
 
-| 需要的效果 | API V4.9.4 的用法 |
+| 需要的效果 | API V4.10.0 的用法 |
 | --- | --- |
 | 24 个视角预设 | `view` 取 `0–23`，支持经典、动作、迷你和半身特写。见[视角编号](docs/parameters.md#rig) |
 | 23 种像素表情 | 沿用 V4.7 的图案，默认自动取色。传 `expression`，用 `faceX`、`faceY`、`faceScale` 调整位置和大小。`none` 保留原表情。见[表情参数](docs/parameters.md#expressions) |
@@ -122,7 +124,7 @@ curl -fsS http://127.0.0.1:3000/api/generate \
   -o wave.gif
 ```
 
-健康检查应返回 `{"ok":true,"version":"4.9.4"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
+健康检查应返回 `{"ok":true,"version":"4.10.0"}`。打开当前目录的 `wave.gif`，可以看到一张 256 × 256 的挥手动图。
 
 <a name="santa"></a>
 
@@ -468,15 +470,15 @@ JSON 的尺寸、进度、物品编号等数值字段可使用数字或数字字
 | [api](test/api.test.js) · [looks](test/looks.test.js) · [transport](test/transport.test.js) | 检查请求校验、异常输入、上传与取消、表情、24 个视角和 12 套节日预设 |
 | [limits](test/limits.test.js) · [rig-uv](test/rig-uv.test.js) · [legacy-skin](test/legacy-skin.test.js) | 检查限额恢复、过载标记、手脚纹理方向和旧皮肤兼容性 |
 
-仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/v4.9.4)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
+仓库已带可运行的渲染器，启动服务无需同步。要复核当前提交的绘图代码，可将[对应的前端版本](https://github.com/MCCAG/MCCAG-v4/tree/v4.10.0)检出到新的相邻目录。以下命令只检查差异，保留本仓库的 `renderer/`。
 
 ```bash
-git clone --branch v4.9.4 --depth 1 https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.9
-npm run check:renderer -- ../MCCAG-web-4.9
+git clone --branch v4.10.0 --depth 1 https://github.com/MCCAG/MCCAG-v4.git ../MCCAG-web-4.10
+npm run check:renderer -- ../MCCAG-web-4.10
 npm test
 ```
 
-需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.9` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
+需要重新生成时，先保存本地修改，再运行 `npm run sync -- ../MCCAG-web-4.10` 和 `npm test`。[同步脚本](sync-renderer.js)会覆盖对应文件，包含表情、服饰、头饰和分享码模块，并将浏览器 Canvas 换成 Node.js 实现。不同平台的字体与抗锯齿效果可能略有差异。
 
 </details>
 
