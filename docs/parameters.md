@@ -1,8 +1,8 @@
-# MCCAG HTTP API V4.10.1 渲染参数手册
+# MCCAG HTTP API V4.10.2 渲染参数手册
 
 [返回 API 首页](../README.md) · [直接复制请求体](../examples/requests.json) · [Node.js 示例](../examples/render.mjs)
 
-此表与网页 V4.9 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
+此表与网页 V4.10 的渲染器对应。短码、完整 MC1 码或整段分享说明都可传给 `code`，成功后从 `X-MCCAG-Code` 取回完整码。可直接使用[节日造型请求](../examples/holidays.json)，也可按下表单独调整[视角](#rig)、[表情](#expressions)和[服饰](#outfits)。
 
 **从这里开始**　启动服务，在另一个终端运行以下命令。默认使用内置皮肤，输出 512 × 512 的半身像。
 
